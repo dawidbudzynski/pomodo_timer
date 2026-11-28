@@ -1,0 +1,608 @@
+<!doctype html>
+<!--
+  PROTOTYPE: throwaway, do not ship. Issue: .scratch/pomodoro-v1/issues/01-prototype.md
+  Answers four questions:
+    1. Which of 3 structurally different layouts (?variant=A|B|C, bottom bar or ←/→)?
+    2. Does the Break Prompt / Snooze / Missed Prompt / Escalation loop feel right? (time scale in the ⚙ panel)
+    3. Which two sounds (Signal, Return)? Candidates are synthesised with Web Audio.
+    4. Firefox on Ubuntu: does the Signal fire on time from a background tab? (event log shows lateness)
+  The <script id="domain"> block is a pure module (no DOM) meant to be lifted into src/domain/.
+-->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pomodoro (prototyp)</title>
+<link rel="icon" id="favicon" href="data:,">
+<style>
+  :root {
+    --accent: #94a3b8; --g1: #0f172a; --g2: #1e293b; --g3: #111827;
+    --text: #f8fafc; --muted: rgba(248,250,252,.62);
+    --glass: rgba(255,255,255,.07); --glass-border: rgba(255,255,255,.14);
+    font-family: "Inter", "Segoe UI", "Ubuntu", system-ui, sans-serif;
+  }
+  body[data-phase="pomodoro"]   { --accent:#ff7a6b; --g1:#2a0f1a; --g2:#4a1d2b; --g3:#1a1030; }
+  body[data-phase="shortBreak"] { --accent:#34d399; --g1:#06231e; --g2:#0f3a30; --g3:#0b1a2a; }
+  body[data-phase="longBreak"]  { --accent:#60a5fa; --g1:#0a1633; --g2:#16306a; --g3:#0b1028; }
+  body[data-phase="breakPrompt"]{ --accent:#ffb35c; --g1:#2b1608; --g2:#4a2a12; --g3:#1d0f1f; }
+  body[data-phase="snoozed"]    { --accent:#c4b5a5; --g1:#1c1917; --g2:#2c2622; --g3:#151320; }
+  body[data-phase="returnPrompt"]{ --accent:#ff7a6b; --g1:#1f1426; --g2:#2e1b33; --g3:#101827; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--g1); color: var(--text); overflow-x: hidden; transition: background .8s; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* Background layer (v2 scenes would replace this) */
+  #bg { position: fixed; inset: 0; z-index: 0; overflow: hidden;
+        background: linear-gradient(140deg, var(--g1), var(--g2) 55%, var(--g3)); transition: background 1s; }
+  .blob { position: absolute; width: 55vmax; height: 55vmax; border-radius: 50%; filter: blur(70px); opacity: .45;
+          background: radial-gradient(circle, var(--accent), transparent 65%); will-change: transform; transition: background 1s; }
+  .b1 { top: -20vmax; left: -15vmax; animation: drift1 38s ease-in-out infinite alternate; }
+  .b2 { bottom: -25vmax; right: -20vmax; opacity: .3; animation: drift2 46s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(18vmax, 12vmax) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-16vmax, -10vmax) scale(.9); } }
+  @media (prefers-reduced-motion: reduce) { .blob { animation: none; } }
+
+  .glass { background: var(--glass); border: 1px solid var(--glass-border); backdrop-filter: blur(22px) saturate(140%);
+           -webkit-backdrop-filter: blur(22px) saturate(140%); border-radius: 28px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  #app { position: relative; z-index: 1; min-height: 100vh; }
+  .time { font-variant-numeric: tabular-nums; font-weight: 300; letter-spacing: -.02em; line-height: 1; }
+  .phase { text-transform: uppercase; letter-spacing: .22em; font-size: .78rem; color: var(--accent); font-weight: 600; }
+  .sub { color: var(--muted); font-size: .95rem; }
+  .btn { border: 1px solid var(--glass-border); background: rgba(255,255,255,.08); padding: .7rem 1.3rem; border-radius: 999px;
+         transition: background .2s, transform .1s; }
+  .btn:hover { background: rgba(255,255,255,.16); }
+  .btn:active { transform: scale(.97); }
+  .btn.primary { background: var(--accent); color: #1a1010; border-color: transparent; font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  [hidden] { display: none !important; }
+  .dots { display: flex; gap: .5rem; justify-content: center; }
+  .dot { width: .6rem; height: .6rem; border-radius: 50%; border: 1.5px solid var(--accent); opacity: .8; }
+  .dot.on { background: var(--accent); }
+  .ring .track { stroke: rgba(255,255,255,.1); }
+  .ring .prog { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .3s linear, stroke .8s; }
+
+  /* Variant A: centred glass card with a ring */
+  .A-wrap { min-height: 100vh; display: grid; place-items: center; padding: 16px 16px 90px; }
+  .A { width: min(420px, 100%); padding: 2rem 1.5rem; display: flex; flex-direction: column; align-items: center; gap: 1.2rem; }
+  .A .ringbox { position: relative; width: min(300px, 78vw); aspect-ratio: 1; }
+  .A .ringbox svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .A .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: .5rem; }
+  .A .time { font-size: clamp(3rem, 15vw, 4.6rem); }
+  .A .controls { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; }
+
+  /* Variant B: borderless full screen, giant digits, edge progress bar */
+  .B-bar { position: fixed; top: 0; left: 0; height: 4px; background: var(--accent); box-shadow: 0 0 18px var(--accent); transition: width .3s linear; z-index: 2; }
+  .B { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; padding: 16px 16px 90px; text-align: center; }
+  .B .time { font-size: clamp(5rem, 24vw, 15rem); font-weight: 200; text-shadow: 0 0 60px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .B .controls { display: flex; gap: 1.6rem; opacity: .35; transition: opacity .3s; flex-wrap: wrap; justify-content: center; }
+  .B:hover .controls, .B .controls:focus-within { opacity: 1; }
+  .B .controls .btn { background: none; border: none; padding: .3rem; text-decoration: underline; text-underline-offset: 6px; text-decoration-color: rgba(255,255,255,.25); }
+  .B .controls .btn.primary { color: var(--accent); }
+  .B .corner { position: fixed; top: 20px; right: 20px; text-align: right; color: var(--muted); font-size: .85rem; display: grid; gap: .4rem; }
+  .B .corner .dots { justify-content: flex-end; }
+  .B .dot { border-radius: 2px; width: 1.1rem; height: .25rem; }
+
+  /* Variant C: split, Series plan on the left, arc gauge on the right */
+  .C { min-height: 100vh; display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 24px; padding: 24px 24px 90px; }
+  .C aside { padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+  .C h3 { margin: 0; font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .C .plan { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+  .C .plan li { display: flex; justify-content: space-between; padding: .55rem .8rem; border-radius: 12px; font-size: .92rem; color: var(--muted); }
+  .C .plan li.done { text-decoration: line-through; opacity: .5; }
+  .C .plan li.now { background: rgba(255,255,255,.1); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
+  .C .stack { display: grid; gap: .5rem; margin-top: auto; }
+  .C .stack .btn { border-radius: 14px; }
+  .C main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; text-align: center; }
+  .C .gauge { width: min(520px, 90%); }
+  .C .gauge svg { width: 100%; display: block; }
+  .C .time { font-size: clamp(3.5rem, 11vw, 7rem); margin-top: -2.5rem; }
+  @media (max-width: 720px) { .C { grid-template-columns: 1fr; } .C main { order: -1; padding-top: 2rem; } }
+
+  /* Break Prompt / Return Prompt overlay */
+  #prompt { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px;
+            background: rgba(5,5,10,.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #prompt .card { width: min(480px, 100%); padding: 2rem 1.6rem; text-align: center; display: grid; gap: 1rem; animation: pop .35s ease-out; }
+  #prompt h2 { margin: 0; font-weight: 500; font-size: 1.7rem; }
+  #prompt .snoozes { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+  #prompt .debt { font-variant-numeric: tabular-nums; color: var(--accent); }
+  #prompt .pulse { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 50% { box-shadow: 0 0 0 22px transparent; } }
+
+  #unlock { position: fixed; top: 0; left: 0; right: 0; z-index: 8; padding: .7rem 1rem; text-align: center;
+            background: #fde68a; color: #422006; font-weight: 600; cursor: pointer; }
+
+  /* Prototype-only chrome: deliberately not part of the design */
+  .proto { font-family: ui-monospace, "JetBrains Mono", Consolas, monospace; font-size: 12px; color: #111; }
+  #switcher { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 9; display: flex; align-items: center;
+              background: #fff; border-radius: 999px; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+  #switcher button { border: none; background: none; padding: .55rem .9rem; font-size: 15px; color: #111; }
+  #switcher span { padding: 0 .4rem; min-width: 150px; text-align: center; }
+  #devToggle { position: fixed; top: 14px; left: 14px; z-index: 9; background: #fff; border: none; border-radius: 8px; padding: .45rem .7rem; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+  #dev { position: fixed; top: 0; left: 0; bottom: 0; width: min(380px, 100vw); z-index: 10; background: #fafafa; overflow-y: auto; padding: 14px; box-shadow: 4px 0 30px rgba(0,0,0,.5); }
+  #dev h4 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #555; }
+  #dev button { background: #eee; border: 1px solid #ccc; border-radius: 4px; padding: 3px 7px; margin: 2px; color: #111; font: inherit; }
+  #dev button.on { background: #111; color: #fff; }
+  #dev input[type=number] { width: 52px; font: inherit; }
+  #dev select { font: inherit; }
+  #dev label { display: inline-flex; gap: 4px; align-items: center; margin: 2px 8px 2px 0; }
+  #dev dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
+  #dev dt { color: #666; } #dev dd { margin: 0; font-weight: 600; }
+  #log { max-height: 220px; overflow-y: auto; background: #fff; border: 1px solid #ddd; padding: 6px; white-space: pre-wrap; }
+  #dev ol { padding-left: 18px; margin: 4px 0; }
+</style>
+</head>
+<body data-phase="idle">
+<div id="bg"><div class="blob b1"></div><div class="blob b2"></div></div>
+<div id="unlock" hidden>🔇 Kliknij, aby włączyć dźwięk</div>
+<div id="app"></div>
+<div id="prompt" hidden></div>
+
+<button id="devToggle" class="proto">⚙ Prototyp</button>
+<aside id="dev" class="proto" hidden></aside>
+<div id="switcher" class="proto"><button data-sw="-1">‹</button><span id="swLabel"></span><button data-sw="1">›</button></div>
+
+<!-- ============ DOMAIN: pure module, no DOM. Liftable into src/domain/. ============ -->
+<script id="domain">
+const Pomo = (() => {
+  const MIN = 60_000;
+  const LEVELS = [0.4, 0.55, 0.7, 0.85, 1.0];
+  const BREAKS = ['shortBreak', 'longBreak'];
+
+  const initial = () => ({
+    phase: 'idle',            // idle | pomodoro | shortBreak | longBreak | breakPrompt | snoozed | returnPrompt
+    paused: false,
+    endsAt: null,             // running phase deadline (wall clock)
+    remainingMs: null,        // when paused
+    durationMs: null,
+    pendingBreak: null,       // which Break the Break Prompt offers
+    seriesCount: 0,           // completed Pomodoros in the current Series
+    todayCount: 0,
+    pomodoroEndedAt: null,    // Break Debt origin
+    signalLevel: 0,           // index into LEVELS
+    missed: 0,                // Missed Prompts since the last Snooze / Prompt start
+    nextSignalAt: null,
+    snoozeEndsAt: null,
+    snoozeMs: null,
+    snoozeCount: 0,
+  });
+
+  const durationOf = (phase, st) =>
+    ({ pomodoro: st.pomodoroMin, shortBreak: st.shortBreakMin, longBreak: st.longBreakMin })[phase] * MIN;
+
+  const startPhase = (s, phase, at, st) => {
+    const d = durationOf(phase, st);
+    return { ...s, phase, paused: false, endsAt: at + d, durationMs: d, remainingMs: null,
+             pomodoroEndedAt: phase === 'pomodoro' ? null : s.pomodoroEndedAt, nextSignalAt: null, snoozeEndsAt: null };
+  };
+
+  const enterBreakPrompt = (s, at, st, fx) => {
+    fx.push({ type: 'signal', level: 0, volume: LEVELS[0], scheduledAt: at, missed: 0 });
+    return { ...s, phase: 'breakPrompt', endsAt: null, paused: false, signalLevel: 0, missed: 0,
+             snoozeEndsAt: null, nextSignalAt: at + st.signalIntervalMin * MIN };
+  };
+
+  const completePomodoro = (s, at, st, fx) => {
+    const seriesCount = s.seriesCount + 1;
+    const pendingBreak = seriesCount >= st.longBreakEvery ? 'longBreak' : 'shortBreak';
+    fx.push({ type: 'log', text: `Pomodoro ukończone (${seriesCount}/${st.longBreakEvery} w Serii) → proponuję: ${pendingBreak === 'longBreak' ? 'długą' : 'krótką'} przerwę` });
+    return enterBreakPrompt({ ...s, seriesCount, todayCount: s.todayCount + 1, pendingBreak, pomodoroEndedAt: at, snoozeCount: 0 }, at, st, fx);
+  };
+
+  const completeBreak = (s, at, fx, byUser) => {
+    if (!byUser) fx.push({ type: 'returnSound', scheduledAt: at });
+    fx.push({ type: 'log', text: byUser ? 'Przerwa zakończona wcześniej' : 'Przerwa minęła → Przypomnienie o powrocie' });
+    return { ...s, phase: 'returnPrompt', endsAt: null, paused: false, remainingMs: null };
+  };
+
+  // One automatic transition, or null when nothing is due.
+  const step = (s, now, st, fx) => {
+    if (s.phase === 'pomodoro' && !s.paused && now >= s.endsAt) return completePomodoro(s, s.endsAt, st, fx);
+    if (BREAKS.includes(s.phase) && !s.paused && now >= s.endsAt) return completeBreak(s, s.endsAt, fx, false);
+    if (s.phase === 'snoozed' && now >= s.snoozeEndsAt) {
+      fx.push({ type: 'log', text: 'Odłożenie minęło → Przypomnienie wraca (głośność bazowa)' });
+      return enterBreakPrompt(s, s.snoozeEndsAt, st, fx);
+    }
+    if (s.phase === 'breakPrompt' && now >= s.nextSignalAt) {
+      const iv = st.signalIntervalMin * MIN;
+      let { signalLevel: lvl, missed, nextSignalAt: next } = s;
+      let scheduledAt = next;
+      while (now >= next) { missed++; lvl = Math.min(lvl + 1, LEVELS.length - 1); scheduledAt = next; next += iv; }
+      fx.push({ type: 'signal', level: lvl, volume: LEVELS[lvl], scheduledAt, missed });
+      return { ...s, signalLevel: lvl, missed, nextSignalAt: next };
+    }
+    return null;
+  };
+
+  // Advance to `now`. When catching up after a long gap only the latest Signal is emitted.
+  const tick = (s, now, st) => {
+    const fx = [];
+    for (let i = 0, next; i < 20 && (next = step(s, now, st, fx)); i++) s = next;
+    const signals = fx.filter(e => e.type === 'signal' || e.type === 'returnSound');
+    const keep = signals[signals.length - 1];
+    return { state: s, effects: fx.filter(e => (e.type !== 'signal' && e.type !== 'returnSound') || e === keep) };
+  };
+
+  const dispatch = (s, action, now, st) => {
+    const fx = [];
+    const running = s.phase === 'pomodoro' || BREAKS.includes(s.phase);
+    switch (action.type) {
+      case 'start':
+        if (s.phase === 'idle' || s.phase === 'returnPrompt') s = startPhase(s, 'pomodoro', now, st);
+        break;
+      case 'pause':
+        if (running && !s.paused) s = { ...s, paused: true, remainingMs: s.endsAt - now, endsAt: null };
+        break;
+      case 'resume':
+        if (running && s.paused) s = { ...s, paused: false, endsAt: now + s.remainingMs, remainingMs: null };
+        break;
+      case 'endNow':
+        if (s.phase === 'pomodoro') s = completePomodoro(s, now, st, fx);
+        else if (BREAKS.includes(s.phase)) s = completeBreak(s, now, fx, true);
+        break;
+      case 'reset':
+        if (running) s = s.paused ? { ...s, remainingMs: s.durationMs } : { ...s, endsAt: now + s.durationMs };
+        break;
+      case 'startBreak':
+        if (s.phase === 'breakPrompt' || s.phase === 'snoozed') {
+          if (s.pendingBreak === 'longBreak') s = { ...s, seriesCount: 0 };
+          fx.push({ type: 'log', text: `Start przerwy po zaległości ${Math.round((now - s.pomodoroEndedAt) / 1000)} s` });
+          s = startPhase(s, s.pendingBreak, now, st);
+        }
+        break;
+      case 'snooze':
+        if (s.phase === 'breakPrompt') {
+          const ms = action.minutes * MIN;
+          fx.push({ type: 'log', text: `Odłożono o ${action.minutes} min (Eskalacja wyzerowana)` });
+          s = { ...s, phase: 'snoozed', snoozeEndsAt: now + ms, snoozeMs: ms, snoozeCount: s.snoozeCount + 1,
+                signalLevel: 0, missed: 0, nextSignalAt: null };
+        }
+        break;
+      case 'skip':
+        if (s.phase === 'breakPrompt' || s.phase === 'snoozed') {
+          if (s.pendingBreak === 'longBreak') s = { ...s, seriesCount: 0 };
+          fx.push({ type: 'log', text: 'Przerwa pominięta → nowe Pomodoro' });
+          s = startPhase(s, 'pomodoro', now, st);
+        }
+        break;
+      case 'resetSeries':
+        s = { ...s, seriesCount: 0 };
+        break;
+    }
+    return { state: s, effects: fx };
+  };
+
+  // Selectors
+  const remaining = (s, now) =>
+    s.phase === 'snoozed' ? Math.max(0, s.snoozeEndsAt - now)
+    : s.paused ? s.remainingMs
+    : s.endsAt ? Math.max(0, s.endsAt - now) : null;
+  const progress = (s, now) =>
+    s.phase === 'snoozed' ? 1 - remaining(s, now) / s.snoozeMs
+    : s.durationMs && remaining(s, now) != null ? 1 - remaining(s, now) / s.durationMs : 0;
+  const breakDebt = (s, now) =>
+    (s.phase === 'breakPrompt' || s.phase === 'snoozed') && s.pomodoroEndedAt != null ? now - s.pomodoroEndedAt : null;
+  const allowed = s => {
+    const running = s.phase === 'pomodoro' || BREAKS.includes(s.phase);
+    if (s.phase === 'idle') return ['start'];
+    if (running) return [s.paused ? 'resume' : 'pause', 'endNow', 'reset'];
+    if (s.phase === 'breakPrompt') return ['startBreak', 'snooze', 'skip'];
+    if (s.phase === 'snoozed') return ['startBreak', 'skip'];
+    if (s.phase === 'returnPrompt') return ['start'];
+    return [];
+  };
+
+  return { initial, tick, dispatch, remaining, progress, breakDebt, allowed, LEVELS, MIN };
+})();
+</script>
+
+<!-- ============ PAGE: throwaway shell ============ -->
+<script>
+// ---------- settings & virtual clock ----------
+const settings = { pomodoroMin: 25, shortBreakMin: 5, longBreakMin: 15, longBreakEvery: 4,
+                   signalIntervalMin: 2, snoozeOptions: [1, 2, 5, 10], signalSound: 'bell', returnSound: 'marimba', notifications: false };
+let scale = 60, baseReal = Date.now(), baseVirt = Date.now();
+const vnow = () => baseVirt + (Date.now() - baseReal) * scale;
+const setScale = n => { baseVirt = vnow(); baseReal = Date.now(); scale = n; };
+const jump = ms => { baseVirt += ms; };
+
+let state = Pomo.initial();
+
+// ---------- sounds (synthesised candidates) ----------
+let ctx = null;
+function ensureAudio() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume().then(updateUnlock);
+  updateUnlock();
+}
+function updateUnlock() { document.getElementById('unlock').hidden = !!ctx && ctx.state === 'running'; }
+function partial(dest, t0, freq, gain, attack, decay, type = 'sine', detune = 0) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = freq; o.detune.value = detune;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(gain, t0 + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + decay);
+  o.connect(g).connect(dest); o.start(t0); o.stop(t0 + attack + decay + 0.05);
+}
+const SOUNDS = {
+  bell:    { label: 'Dzwonek', play: (d, t) => [[1,.5,2.5],[2.76,.22,1.6],[5.4,.12,1],[8.93,.06,.6]].forEach(([r,g,k]) => partial(d, t, 880*r, g, .005, k)) },
+  bowl:    { label: 'Misa tybetańska', play: (d, t) => [[1,.35,6],[2.71,.18,4.5],[5.15,.08,3]].forEach(([r,g,k]) => { partial(d,t,196*r,g,.04,k,'sine',-5); partial(d,t,196*r,g*.8,.04,k,'sine',5); }) },
+  marimba: { label: 'Marimba', play: (d, t) => [523.25,783.99,1046.5].forEach((f,i) => { partial(d,t+i*.16,f,.45,.003,.7); partial(d,t+i*.16,f*4,.08,.002,.12); }) },
+  crystal: { label: 'Kryształ', play: (d, t) => [1318.5,1661.2,1975.5,2637].forEach((f,i) => partial(d,t+i*.09,f,.22,.004,1.6)) },
+  kalimba: { label: 'Kalimba', play: (d, t) => [[587.33,0],[739.99,.18],[880,.36],[1174.66,.62]].forEach(([f,o]) => { partial(d,t+o,f,.4,.002,1.1); partial(d,t+o,f*3,.07,.002,.25); }) },
+  gong:    { label: 'Gong (miękki)', play: (d, t) => [[1,.3,5],[1.48,.15,4],[2.03,.14,3.5],[2.97,.08,2.5],[4.1,.05,2]].forEach(([r,g,k]) => partial(d,t,110*r,g,.15,k)) },
+};
+function play(name, volume) {
+  ensureAudio();
+  const master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination);
+  SOUNDS[name].play(master, ctx.currentTime + 0.03);
+}
+
+// ---------- effects ----------
+const logLines = [];
+const clock = () => new Date().toLocaleTimeString('pl-PL');
+function log(text) { logLines.unshift(`${clock()}  ${text}`); logLines.length = Math.min(logLines.length, 60); renderDev(); }
+function runEffects(effects, tickedAt) {
+  for (const e of effects) {
+    if (e.type === 'log') log(e.text);
+    if (e.type === 'signal') {
+      play(settings.signalSound, e.volume);
+      const late = ((tickedAt - e.scheduledAt) / scale / 1000).toFixed(1);
+      log(`🔔 Sygnał ${Math.round(e.volume * 100)}% (przegapione: ${e.missed}) · opóźnienie ${late} s realnie · karta ${document.hidden ? 'w TLE' : 'widoczna'}`);
+      if (settings.notifications && 'Notification' in window && Notification.permission === 'granted') {
+        const n = new Notification('Czas na przerwę', { body: 'Kliknij, aby wrócić do timera.', tag: 'pomodoro', renotify: true, requireInteraction: true });
+        n.onclick = () => { window.focus(); n.close(); };
+      }
+    }
+    if (e.type === 'returnSound') { play(settings.returnSound, 0.55); log('🎵 Dźwięk powrotu'); }
+  }
+}
+function act(type, extra = {}) {
+  ensureAudio();
+  const now = vnow();
+  const r = Pomo.dispatch(state, { type, ...extra }, now, settings);
+  state = r.state; runEffects(r.effects, now); render(true);
+}
+function tick() {
+  const now = vnow();
+  const r = Pomo.tick(state, now, settings);
+  const changed = r.state !== state;
+  state = r.state; runEffects(r.effects, now); render(changed);
+}
+
+// ---------- formatting ----------
+const fmt = (ms, up = false) => {
+  if (ms == null) return '--:--';
+  const t = up ? Math.floor(ms / 1000) : Math.ceil(ms / 1000);
+  const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(s).padStart(2, '0');
+};
+const PHASE_LABEL = { idle: 'Gotowy', pomodoro: 'Pomodoro', shortBreak: 'Krótka przerwa', longBreak: 'Długa przerwa',
+                      breakPrompt: 'Czas na przerwę', snoozed: 'Przerwa odłożona', returnPrompt: 'Koniec przerwy' };
+const BREAK_NAME = { shortBreak: 'krótka przerwa', longBreak: 'długa przerwa' };
+const ACT_LABEL = { start: 'Start', pause: 'Pauza', resume: 'Wznów', endNow: 'Zakończ teraz', reset: 'Reset', startBreak: 'Zacznij przerwę teraz', skip: 'Pomiń przerwę' };
+
+function view(now) {
+  const s = state, debt = Pomo.breakDebt(s, now);
+  let time, sub;
+  if (s.phase === 'snoozed') { time = fmt(Pomo.remaining(s, now)); sub = `Przerwa czeka od ${fmt(debt, true)}`; }
+  else if (s.phase === 'breakPrompt') { time = fmt(debt, true); sub = 'Przerwa czeka'; }
+  else if (s.phase === 'idle') { time = fmt(settings.pomodoroMin * Pomo.MIN); sub = 'Kliknij Start'; }
+  else if (s.phase === 'returnPrompt') { time = fmt(settings.pomodoroMin * Pomo.MIN); sub = 'Gotowy na kolejne Pomodoro?'; }
+  else {
+    time = fmt(Pomo.remaining(s, now));
+    const nextBreak = s.seriesCount + 1 >= settings.longBreakEvery ? 'długa przerwa' : 'krótka przerwa';
+    sub = s.paused ? 'Wstrzymano' : s.phase === 'pomodoro' ? `Następnie: ${nextBreak}` : 'Odpocznij';
+  }
+  return { time, sub, debt, phase: PHASE_LABEL[s.phase], progress: Math.min(1, Math.max(0, Pomo.progress(s, now))) };
+}
+
+// ---------- variants ----------
+const btns = (cls = '') => ['start','resume','pause','startBreak','endNow','reset','skip']
+  .map(a => `<button class="btn ${cls} ${['start','resume','startBreak'].includes(a) ? 'primary' : ''}" data-act="${a}">${ACT_LABEL[a]}</button>`).join('');
+const VARIANTS = {
+  A: { name: 'Karta z pierścieniem', html: () => `
+    <div class="A-wrap"><section class="A glass">
+      <div class="phase" data-k="phase"></div>
+      <div class="ringbox"><svg viewBox="0 0 200 200" class="ring"><circle class="track" cx="100" cy="100" r="90" fill="none" stroke-width="8"/>
+        <circle class="prog" data-ring="565.5" cx="100" cy="100" r="90" fill="none" stroke-width="8" stroke-dasharray="565.5"/></svg>
+        <div class="center"><div class="time" data-k="time"></div><div class="sub" data-k="sub"></div></div></div>
+      <div class="dots" data-k="dots"></div>
+      <div class="controls">${btns()}</div>
+      <div class="sub">Dziś: <b data-k="today"></b> 🍅</div>
+    </section></div>` },
+  B: { name: 'Pełny ekran, minimal', html: () => `
+    <div class="B-bar" data-bar></div>
+    <section class="B">
+      <div class="phase" data-k="phase"></div>
+      <div class="time" data-k="time"></div>
+      <div class="sub" data-k="sub"></div>
+      <div class="controls">${btns()}</div>
+      <div class="corner"><div class="dots" data-k="dots"></div><div>Dziś: <b data-k="today"></b></div></div>
+    </section>` },
+  C: { name: 'Plan Serii + łuk', html: () => `
+    <div class="C">
+      <aside class="glass">
+        <h3>Plan Serii</h3><ul class="plan" data-k="plan"></ul>
+        <div class="sub">Dziś ukończone: <b data-k="today"></b></div>
+        <div class="stack">${btns()}</div>
+      </aside>
+      <main>
+        <div class="phase" data-k="phase"></div>
+        <div class="gauge"><svg viewBox="0 0 220 120" class="ring"><path class="track" d="M15 110 A95 95 0 0 1 205 110" fill="none" stroke-width="10"/>
+          <path class="prog" data-ring="298.5" d="M15 110 A95 95 0 0 1 205 110" fill="none" stroke-width="10" stroke-dasharray="298.5"/></svg></div>
+        <div class="time" data-k="time"></div>
+        <div class="sub" data-k="sub"></div>
+      </main>
+    </div>` },
+};
+const KEYS = Object.keys(VARIANTS);
+let variant = KEYS.includes(new URLSearchParams(location.search).get('variant')) ? new URLSearchParams(location.search).get('variant') : 'A';
+function mountVariant() {
+  document.getElementById('app').innerHTML = VARIANTS[variant].html();
+  document.getElementById('swLabel').textContent = `${variant} (${VARIANTS[variant].name})`;
+  const u = new URL(location.href); u.searchParams.set('variant', variant); history.replaceState(null, '', u);
+  lastPlan = lastDots = lastPrompt = null; render(true);
+}
+function cycle(d) { variant = KEYS[(KEYS.indexOf(variant) + d + KEYS.length) % KEYS.length]; mountVariant(); }
+
+// ---------- render ----------
+let lastPlan, lastDots, lastPrompt;
+function planHtml() {
+  const s = state, n = settings.longBreakEvery, items = [];
+  for (let i = 1; i <= n; i++) {
+    items.push({ label: `Pomodoro ${i}`, dur: settings.pomodoroMin, idx: i, kind: 'p' });
+    items.push({ label: i === n ? 'Długa przerwa' : 'Krótka przerwa', dur: i === n ? settings.longBreakMin : settings.shortBreakMin, idx: i, kind: 'b' });
+  }
+  const inBreakish = ['shortBreak','longBreak','breakPrompt','snoozed','returnPrompt'].includes(s.phase);
+  return items.map(it => {
+    let cls = '';
+    if (it.kind === 'p') cls = it.idx <= s.seriesCount ? 'done' : (it.idx === s.seriesCount + 1 && s.phase === 'pomodoro' ? 'now' : '');
+    else cls = it.idx < s.seriesCount ? 'done' : (it.idx === s.seriesCount && inBreakish && s.phase !== 'returnPrompt' ? 'now' : (it.idx === s.seriesCount && s.phase === 'returnPrompt' ? 'done' : ''));
+    return `<li class="${cls}"><span>${it.label}</span><span>${it.dur} min</span></li>`;
+  }).join('');
+}
+function promptHtml(now, debt) {
+  if (state.phase === 'breakPrompt') {
+    const br = BREAK_NAME[state.pendingBreak];
+    return `<div class="card glass"><div class="pulse"></div><h2>Czas na ${br === 'długa przerwa' ? 'długą przerwę' : 'krótką przerwę'}</h2>
+      <div class="sub">Przerwa czeka od <span class="debt" data-k="debt"></span>${state.missed ? ` · przegapione: ${state.missed}` : ''}${state.snoozeCount ? ` · odłożona ${state.snoozeCount}×` : ''}</div>
+      <button class="btn primary" data-act="startBreak">Zacznij przerwę (${state.pendingBreak === 'longBreak' ? settings.longBreakMin : settings.shortBreakMin} min)</button>
+      <div class="sub">Odłóż o:</div>
+      <div class="snoozes">${settings.snoozeOptions.map(m => `<button class="btn" data-snooze="${m}">${m} min</button>`).join('')}</div>
+      <button class="btn" data-act="skip">Pomiń przerwę</button></div>`;
+  }
+  if (state.phase === 'returnPrompt') {
+    return `<div class="card glass"><h2>Przerwa skończona</h2><div class="sub">Gotowy na kolejne Pomodoro?</div>
+      <button class="btn primary" data-act="start">Start Pomodoro (${settings.pomodoroMin} min)</button></div>`;
+  }
+  return '';
+}
+let titleFlip = false, lastIconKey = '';
+function render(structural) {
+  const now = vnow(), v = view(now), app = document.getElementById('app');
+  document.body.dataset.phase = state.phase;
+  app.querySelectorAll('[data-k=phase]').forEach(e => e.textContent = v.phase);
+  app.querySelectorAll('[data-k=time]').forEach(e => e.textContent = v.time);
+  app.querySelectorAll('[data-k=sub]').forEach(e => e.textContent = v.sub);
+  app.querySelectorAll('[data-k=today]').forEach(e => e.textContent = state.todayCount);
+  app.querySelectorAll('[data-ring]').forEach(e => e.style.strokeDashoffset = (1 - v.progress) * +e.dataset.ring);
+  app.querySelectorAll('[data-bar]').forEach(e => e.style.width = (v.progress * 100) + '%');
+  const dots = Array.from({ length: settings.longBreakEvery }, (_, i) => `<span class="dot ${i < state.seriesCount ? 'on' : ''}"></span>`).join('');
+  if (dots !== lastDots) { app.querySelectorAll('[data-k=dots]').forEach(e => e.innerHTML = dots); lastDots = dots; }
+  const plan = planHtml();
+  if (plan !== lastPlan) { app.querySelectorAll('[data-k=plan]').forEach(e => e.innerHTML = plan); lastPlan = plan; }
+  const allowed = Pomo.allowed(state);
+  app.querySelectorAll('[data-act]').forEach(b => b.hidden = !allowed.includes(b.dataset.act));
+
+  const pr = document.getElementById('prompt'), key = state.phase + state.missed + state.snoozeCount + state.pendingBreak;
+  if (structural && key !== lastPrompt) { pr.innerHTML = promptHtml(now, v.debt); lastPrompt = key; }
+  pr.hidden = !(state.phase === 'breakPrompt' || state.phase === 'returnPrompt');
+  pr.querySelectorAll('[data-k=debt]').forEach(e => e.textContent = fmt(v.debt, true));
+
+  // tab title + favicon
+  titleFlip = !titleFlip;
+  document.title = state.phase === 'breakPrompt' ? (Math.floor(Date.now() / 1000) % 2 ? '⏰ Przerwa!' : `${fmt(v.debt, true)} • czeka`)
+    : state.phase === 'idle' ? 'Pomodoro (prototyp)' : `${v.time} • ${v.phase}`;
+  const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+  const iconKey = accent + Math.round(v.progress * 20);
+  if (iconKey !== lastIconKey) { lastIconKey = iconKey; drawFavicon(accent, v.progress); }
+  if (structural) renderDev();
+  else renderDevState();
+}
+function drawFavicon(color, p) {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(16, 16, 12, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = color; g.beginPath(); g.arc(16, 16, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(p, .02)); g.stroke();
+  g.fillStyle = color; g.beginPath(); g.arc(16, 16, 6, 0, Math.PI * 2); g.fill();
+  document.getElementById('favicon').href = c.toDataURL();
+}
+
+// ---------- dev panel (prototype-only) ----------
+function renderDev() {
+  const d = document.getElementById('dev'); if (d.hidden) return;
+  const num = (k, label) => `<label>${label}<input type="number" min="0.1" step="0.5" data-set="${k}" value="${settings[k]}"></label>`;
+  const sel = k => `<select data-set="${k}">${Object.entries(SOUNDS).map(([id, s]) => `<option value="${id}" ${settings[k] === id ? 'selected' : ''}>${s.label}</option>`).join('')}</select>`;
+  d.innerHTML = `
+    <b>PROTOTYP</b> · <button data-dev="close">zamknij ✕</button>
+    <h4>Tempo czasu</h4>
+    ${[1, 10, 60, 300].map(n => `<button data-scale="${n}" class="${scale === n ? 'on' : ''}">${n}×</button>`).join('')}
+    <div>60× = 1 min trwa 1 s. Do testu karty w tle użyj 1×.</div>
+    <button data-jump="1">⏩ +1 min</button><button data-jump="5">⏩ +5 min</button><button data-jump="30">⏩ +30 min (symulacja zamkniętej karty)</button>
+    <h4>Ustawienia (minuty)</h4>
+    ${num('pomodoroMin', 'Pomodoro')}${num('shortBreakMin', 'Krótka')}${num('longBreakMin', 'Długa')}<br>
+    ${num('longBreakEvery', 'Długa co')}${num('signalIntervalMin', 'Sygnał co')}
+    <button data-dev="resetSeries">Wyzeruj Serię</button>
+    <h4>Dźwięki</h4>
+    <label>Sygnał ${sel('signalSound')}</label><button data-preview="signalSound">▶</button>
+    <button data-dev="escalation">▶ cała Eskalacja 40→100%</button><br>
+    <label>Powrót ${sel('returnSound')}</label><button data-preview="returnSound">▶</button>
+    <div>Wszyscy kandydaci: ${Object.entries(SOUNDS).map(([id, s]) => `<button data-try="${id}">${s.label}</button>`).join('')}</div>
+    <h4>Powiadomienia systemowe</h4>
+    <label><input type="checkbox" data-dev="notif" ${settings.notifications ? 'checked' : ''}> włącz (opt-in)</label>
+    <span>uprawnienie: ${'Notification' in window ? Notification.permission : 'brak API'}</span>
+    <h4>Stan</h4><div id="devState"></div>
+    <h4>Dziennik zdarzeń</h4><div id="log">${logLines.join('\n') || '(pusto)'}</div>
+    <h4>Scenariusze do sprawdzenia</h4>
+    <b>1. Odłożenie i Eskalacja</b><ol><li>Tempo 60×, Start, poczekaj ~25 s</li><li>Nie reaguj: co 2 s Sygnał coraz głośniej</li><li>Odłóż o 1 min: po ~1 s wraca z 40%</li></ol>
+    <b>2. Pominięcie długiej przerwy</b><ol><li>Ustaw „Długa co” = 2, zrób 2 Pomodoro (Zakończ teraz)</li><li>Pomiń długą przerwę: kropki Serii się zerują</li></ol>
+    <b>3. Powrót po nieobecności</b><ol><li>Start, potem ⏩ +30 min</li><li>Jeden Sygnał na poziomie wynikającym z przegapionych, Zaległość ok. 5 min</li></ol>
+    <b>4. Karta w tle (Ubuntu, Firefox)</b><ol><li>Tempo 1×, Pomodoro 15, Sygnał co 2</li><li>Start, przełącz się na inną kartę/aplikację</li><li>Po powrocie sprawdź w dzienniku „opóźnienie” i „karta w TLE”</li></ol>`;
+  renderDevState();
+}
+function renderDevState() {
+  const el = document.getElementById('devState'); if (!el) return;
+  const now = vnow(), s = state, f = ms => ms == null ? '—' : fmt(ms, true);
+  const rows = [
+    ['Faza', PHASE_LABEL[s.phase] + (s.paused ? ' (pauza)' : '')],
+    ['Pozostało', f(Pomo.remaining(s, now))],
+    ['Proponowana przerwa', BREAK_NAME[s.pendingBreak] || '—'],
+    ['Seria', `${s.seriesCount} / ${settings.longBreakEvery}`],
+    ['Dziś Pomodoro', s.todayCount],
+    ['Zaległość przerwy', f(Pomo.breakDebt(s, now))],
+    ['Przegapione', s.missed],
+    ['Głośność Sygnału', s.phase === 'breakPrompt' ? Math.round(Pomo.LEVELS[s.signalLevel] * 100) + '%' : '—'],
+    ['Następny Sygnał za', s.nextSignalAt ? f(s.nextSignalAt - now) : '—'],
+    ['Odłożeń', s.snoozeCount],
+    ['Karta', document.hidden ? 'w tle' : 'widoczna'],
+  ];
+  el.innerHTML = `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+}
+
+// ---------- events ----------
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, #unlock'); ensureAudio(); if (!t) return;
+  if (t.dataset.act) act(t.dataset.act);
+  if (t.dataset.snooze) act('snooze', { minutes: +t.dataset.snooze });
+  if (t.dataset.sw) cycle(+t.dataset.sw);
+  if (t.id === 'devToggle') { const d = document.getElementById('dev'); d.hidden = !d.hidden; renderDev(); }
+  if (t.dataset.dev === 'close') document.getElementById('dev').hidden = true;
+  if (t.dataset.dev === 'resetSeries') act('resetSeries');
+  if (t.dataset.dev === 'escalation') Pomo.LEVELS.forEach((v, i) => setTimeout(() => play(settings.signalSound, v), i * 2500));
+  if (t.dataset.scale) { setScale(+t.dataset.scale); renderDev(); }
+  if (t.dataset.jump) { jump(+t.dataset.jump * Pomo.MIN); log(`⏩ przeskok o ${t.dataset.jump} min`); tick(); }
+  if (t.dataset.preview) play(settings[t.dataset.preview], t.dataset.preview === 'signalSound' ? 0.7 : 0.55);
+  if (t.dataset.try) play(t.dataset.try, 0.7);
+});
+document.addEventListener('change', e => {
+  const k = e.target.dataset.set;
+  if (k) { settings[k] = e.target.tagName === 'SELECT' ? e.target.value : +e.target.value; lastPlan = lastDots = lastPrompt = null; render(true); }
+  if (e.target.dataset.dev === 'notif') {
+    settings.notifications = e.target.checked;
+    if (settings.notifications && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(renderDev);
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (e.key === 'ArrowLeft') cycle(-1);
+  if (e.key === 'ArrowRight') cycle(1);
+});
+document.addEventListener('visibilitychange', () => log(document.hidden ? 'Karta ukryta' : 'Karta widoczna'));
+
+mountVariant();
+setTimeout(updateUnlock, 300);
+setInterval(tick, 250);
+</script>
+</body>
+</html>
