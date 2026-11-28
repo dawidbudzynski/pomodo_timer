@@ -1,6 +1,6 @@
 # Project scaffold: Vite + TypeScript + Vitest
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 
 - Vite vanilla-ts app at the repo root, `src/` layout: `src/domain/` (pure), `src/adapters/`, `src/ui/`, `src/i18n/pl.ts`.

@@ -1,6 +1,6 @@
 # Domain: timer state machine
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: 02
 
