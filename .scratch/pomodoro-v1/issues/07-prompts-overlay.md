@@ -1,6 +1,6 @@
 # UI: Break Prompt and Return Prompt overlays
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: 06
 

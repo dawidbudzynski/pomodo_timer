@@ -3,10 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
     <title>Pomodoro</title>
     <link rel="icon" id="favicon" href="data:," />
   </head>
   <body data-phase="idle">
+    <!-- Background layer: a phase gradient now, v2 scenes later. -->
+    <div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div></div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -1,6 +1,6 @@
 # Tab title, favicon and optional system notifications
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: 03
 

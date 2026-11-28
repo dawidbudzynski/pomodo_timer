@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from '../domain/settings';
+import { dispatch, initialState, tick } from '../domain/timer';
+import { buildScreen } from './viewModel';
+
+const MIN = 60_000;
+const st = DEFAULT_SETTINGS;
+const started = dispatch(initialState(), { type: 'start' }, 0, st).state;
+
+describe('buildScreen', () => {
+  it('idle shows the full Pomodoro length and only Start', () => {
+    const m = buildScreen(initialState(), st, 0);
+    expect(m.main.time).toBe('25:00');
+    expect(m.main.actions).toEqual(['start']);
+    expect(m.prompt.kind).toBe('none');
+    expect(m.title).toBe('Pomodoro');
+  });
+
+  it('a running Pomodoro shows the countdown in the tab title and the next Break', () => {
+    const m = buildScreen(started, st, 10 * MIN);
+    expect(m.main.time).toBe('15:00');
+    expect(m.main.sub).toBe('Następnie: krótka przerwa');
+    expect(m.title).toBe('15:00 • Pomodoro');
+  });
+
+  it('a Break Prompt shows Break Debt, the Snooze options, and an alternating tab title', () => {
+    const s = tick(started, 25 * MIN + 72_000, st).state;
+    const a = buildScreen(s, st, 25 * MIN + 72_000);
+    expect(a.prompt).toMatchObject({ kind: 'break', pendingBreak: 'shortBreak', breakMin: 5, debt: '01:12', snoozeOptionsMin: [1, 2, 5, 10] });
+    const b = buildScreen(s, st, 25 * MIN + 73_000);
+    expect([a.title, b.title]).toEqual(['01:12 • przerwa czeka', '⏰ Przerwa!']);
+  });
+
+  it('a Snooze counts down the Snooze and keeps Break Debt visible, without the overlay', () => {
+    const prompt = tick(started, 25 * MIN, st).state;
+    const snoozed = dispatch(prompt, { type: 'snooze', minutes: 5 }, 26 * MIN, st).state;
+    const m = buildScreen(snoozed, st, 27 * MIN);
+    expect(m.prompt.kind).toBe('none');
+    expect(m.main.time).toBe('04:00');
+    expect(m.main.sub).toBe('Przerwa czeka od 02:00');
+    expect(m.main.actions).toEqual(['startBreak', 'skip']);
+  });
+});
