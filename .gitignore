@@ -1,0 +1,12 @@
+node_modules/
+__pycache__/
+.venv/
+.env
+dist/
+build/
+.DS_Store
+Thumbs.db
+
+# PyCharm / JetBrains
+.idea/
+*.iml
