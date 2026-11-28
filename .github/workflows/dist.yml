@@ -1,0 +1,52 @@
+name: Build and publish dist
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dist
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      # Keep the dist branch's history linear so `git pull` on the Ubuntu checkout always fast-forwards.
+      - name: Publish to the dist branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin dist >/dev/null; then
+            git fetch origin dist
+            git worktree add -B dist publish origin/dist
+          else
+            git worktree add --orphan -b dist publish
+          fi
+          find publish -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r dist/. publish/
+          cd publish
+          git add -A
+          if git diff --cached --quiet; then
+            echo "dist unchanged"
+            exit 0
+          fi
+          git commit -m "Build ${GITHUB_SHA::7}"
+          git push origin dist

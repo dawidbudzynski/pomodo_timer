@@ -1,6 +1,6 @@
 # CI: build and publish to the dist branch
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: 02
 
