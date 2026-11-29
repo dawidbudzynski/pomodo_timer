@@ -99,6 +99,15 @@ export function startApp(root: HTMLElement) {
   // Any interaction unlocks audio (Firefox autoplay policy).
   document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
   document.addEventListener('keydown', () => sound.unlock(), { capture: true });
+  document.addEventListener('keydown', event => {
+    if (event.code !== 'Space' || event.repeat || document.querySelector('dialog[open]')) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest('button, a, input, select, textarea, [contenteditable="true"]')) return;
+    const action = timer.paused ? 'resume' : 'pause';
+    if (timer.phase !== 'pomodoro' && timer.phase !== 'shortBreak' && timer.phase !== 'longBreak') return;
+    event.preventDefault();
+    act({ type: action });
+  });
   sound.onLockChange(render);
   document.addEventListener('visibilitychange', () => apply(tick(timer, Date.now(), settings)));
 

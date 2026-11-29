@@ -70,7 +70,9 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
         ? Math.floor(now / 1000) % 2
           ? t.title.breakAlert
           : t.title.breakWaiting(debt)
-        : t.title.running(time, t.phase[s.phase]);
+        : s.paused
+          ? t.title.paused(time, t.phase[s.phase])
+          : t.title.running(time, t.phase[s.phase]);
 
   return {
     main: {
@@ -82,6 +84,7 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
       longBreakEvery: st.longBreakEvery,
       today: todayCount(s, now),
       actions: allowedActions(s).filter(a => a !== 'snooze'),
+      showPauseHint: s.phase === 'pomodoro' || s.phase === 'shortBreak' || s.phase === 'longBreak',
     },
     prompt,
     title,

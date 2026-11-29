@@ -11,6 +11,7 @@ export interface MainViewModel {
   longBreakEvery: number;
   today: number;
   actions: ActionType[];
+  showPauseHint: boolean;
 }
 
 const CONTROLS: ActionType[] = ['start', 'resume', 'pause', 'startBreak', 'endNow', 'reset', 'skip'];
@@ -40,12 +41,13 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
         <div class="controls">
           ${CONTROLS.map(a => `<button type="button" class="btn ${PRIMARY.includes(a) ? 'primary' : ''}" data-action="${a}" hidden>${t.action[a]}</button>`).join('')}
         </div>
+        <div class="shortcut-hint" data-ref="pauseHint" hidden>${t.pauseHint}</div>
         <div class="sub today">${t.today}: <b data-ref="today"></b> 🍅</div>
       </section>
     </main>`;
 
   const ref = <T extends Element = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const els = { phase: ref('phase'), time: ref('time'), sub: ref('sub'), today: ref('today'), dots: ref('dots'), ring: ref<SVGCircleElement>('ring') };
+  const els = { phase: ref('phase'), time: ref('time'), sub: ref('sub'), today: ref('today'), dots: ref('dots'), ring: ref<SVGCircleElement>('ring'), pauseHint: ref('pauseHint') };
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-action]')];
 
   root.addEventListener('click', e => {
@@ -61,6 +63,7 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
       els.phase.textContent = t.phase[vm.phase];
       els.time.textContent = vm.time;
       els.sub.textContent = vm.sub;
+      els.pauseHint.hidden = !vm.showPauseHint;
       els.today.textContent = String(vm.today);
       els.ring.style.strokeDashoffset = String((1 - vm.progress) * RING_LENGTH);
       const dotsKey = `${vm.seriesCount}/${vm.longBreakEvery}`;

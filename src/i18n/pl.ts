@@ -35,6 +35,7 @@ export const t = {
   today: 'Dziś',
   seriesLabel: (done: number, of: number) => `Seria: ${done} z ${of}`,
   settingsButton: 'Ustawienia',
+  pauseHint: 'Spacja: pauza / wznowienie',
   prompt: {
     breakTitle: (b: BreakKind) => (b === 'longBreak' ? 'Czas na długą przerwę' : 'Czas na krótką przerwę'),
     debt: 'Przerwa czeka od',
@@ -52,6 +53,7 @@ export const t = {
     idle: 'Pomodoro',
     breakAlert: '⏰ Przerwa!',
     breakWaiting: (debt: string) => `${debt} • przerwa czeka`,
+    paused: (time: string, phase: string) => `⏸ Wstrzymano · ${time} • ${phase}`,
     running: (time: string, phase: string) => `${time} • ${phase}`,
   },
   notification: {

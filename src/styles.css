@@ -92,6 +92,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1.5px solid var(--accent); opacity: 0.8; }
 .dot.on { background: var(--accent); }
 .controls { display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; }
+.shortcut-hint { margin-top: -0.65rem; color: var(--muted); font-size: 0.8rem; }
 
 /* Break Prompt / Return Prompt */
 .overlay {
