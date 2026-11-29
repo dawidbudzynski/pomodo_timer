@@ -1,6 +1,6 @@
 /** Pure mapping from timer state to what the screen and the tab show. */
 import type { Settings } from '../domain/settings';
-import { type TimerState, allowedActions, breakDebt, pauseToggle, progress, remaining, todayCount } from '../domain/timer';
+import { type TimerState, allowedActions, breakDebt, isWaitingToStart, pauseToggle, progress, remaining, todayCount } from '../domain/timer';
 import { t } from '../i18n/pl';
 import { formatCountdown, formatElapsed } from './format';
 import type { MainViewModel } from './mainView';
@@ -44,7 +44,7 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
       break;
     default:
       time = formatCountdown(left);
-      sub = s.paused ? t.sub.paused : t.sub.rest;
+      sub = isWaitingToStart(s) ? t.sub.idle : s.paused ? t.sub.paused : t.sub.rest;
   }
 
   const prompt: PromptModel =

@@ -1,5 +1,5 @@
 /** Wires the pure timer to the browser: clock loop, storage, sound, notifications and the UI. */
-import { type Action, type Effect, type Result, type TimerState, dispatch, pauseToggle, tick } from './domain/timer';
+import { type Action, type Effect, type Result, type TimerState, dispatch, newSession, pauseToggle, tick } from './domain/timer';
 import type { Settings } from './domain/settings';
 import { type KeyValueStore, load, save } from './adapters/storage';
 import { createSoundPlayer } from './adapters/sound';
@@ -27,7 +27,10 @@ function browserStore(): KeyValueStore {
 
 export function startApp(root: HTMLElement) {
   const store = browserStore();
-  let { settings, timer } = load(store);
+  const saved = load(store);
+  let settings = saved.settings;
+  // Opening the tab starts the cycle over; only settings and today's count are kept.
+  let timer = newSession(saved.timer);
   const sound = createSoundPlayer();
   const tab = createTabIndicator(document.querySelector<HTMLLinkElement>('#favicon'));
 

@@ -7,6 +7,8 @@ import {
   breakDebt,
   dispatch,
   initialState,
+  isWaitingToStart,
+  newSession,
   progress,
   remaining,
   tick,
@@ -45,6 +47,7 @@ function timer(overrides: Partial<Settings> = {}) {
 }
 
 const finishPomodoro = (t: ReturnType<typeof timer>) => t.wait(t.settings.pomodoroMin * MIN);
+const runPomodoro = (t: ReturnType<typeof timer>) => t.do({ type: 'start' }).do({ type: 'endNow' });
 
 describe('Pomodoro', () => {
   it('starts from idle and counts down from wall-clock time', () => {
@@ -155,7 +158,6 @@ describe('Breaks', () => {
 });
 
 describe('Series', () => {
-  const runPomodoro = (t: ReturnType<typeof timer>) => t.do({ type: 'start' }).do({ type: 'endNow' });
 
   it('offers a Long Break after the configured number of Pomodoros', () => {
     const t = timer({ longBreakEvery: 2 });
@@ -208,12 +210,29 @@ describe('Pause, Reset and allowed actions', () => {
     expect(remaining(t.state, t.now)).toBe(4 * MIN);
   });
 
-  it('Reset restarts the current phase at full length, running or paused', () => {
-    const running = timer().do({ type: 'start' }).wait(10 * MIN).do({ type: 'reset' });
-    expect(remaining(running.state, running.now)).toBe(25 * MIN);
+  it('Reset in a Pomodoro goes back to idle and waits for Start, keeping the Series', () => {
+    const t = runPomodoro(timer()).do({ type: 'skip' }).wait(10 * MIN).do({ type: 'reset' }).wait(60 * MIN);
+    expect(t.state.phase).toBe('idle');
+    expect(t.state.seriesCount).toBe(1);
+    expect(allowedActions(t.state)).toEqual(['start']);
     const paused = timer().do({ type: 'start' }).wait(10 * MIN).do({ type: 'pause' }).do({ type: 'reset' });
-    expect(remaining(paused.state, paused.now)).toBe(25 * MIN);
-    expect(paused.state.paused).toBe(true);
+    expect(paused.state.phase).toBe('idle');
+  });
+
+  it('Reset in a Break stops it at full length until Start', () => {
+    const t = runPomodoro(timer()).do({ type: 'startBreak' }).wait(2 * MIN).do({ type: 'reset' }).wait(30 * MIN);
+    expect(t.state.phase).toBe('shortBreak');
+    expect(remaining(t.state, t.now)).toBe(5 * MIN);
+    expect(isWaitingToStart(t.state)).toBe(true);
+    expect(allowedActions(t.state)).toEqual(['start', 'endNow']);
+    t.do({ type: 'start' }).wait(5 * MIN);
+    expect(t.state.phase).toBe('returnPrompt');
+  });
+
+  it('a new session starts from scratch but keeps today count', () => {
+    const t = runPomodoro(timer()).do({ type: 'startBreak' }).wait(MIN);
+    const s = newSession(t.state);
+    expect(s).toEqual({ ...initialState(), todayCount: 1, todayKey: t.state.todayKey });
   });
 
   it('ignores actions that are not allowed in the current state', () => {
@@ -228,7 +247,7 @@ describe('Pause, Reset and allowed actions', () => {
     expect(allowedActions(t.state)).toEqual(['start']);
     t.do({ type: 'start' });
     expect(allowedActions(t.state)).toEqual(['pause', 'endNow', 'reset']);
-    t.do({ type: 'pause' });
+    t.wait(MIN).do({ type: 'pause' });
     expect(allowedActions(t.state)).toEqual(['resume', 'endNow', 'reset']);
     t.do({ type: 'resume' }).do({ type: 'endNow' });
     expect(allowedActions(t.state)).toEqual(['startBreak', 'snooze', 'skip']);

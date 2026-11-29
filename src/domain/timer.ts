@@ -196,6 +196,8 @@ export function dispatch(s: TimerState, action: Action, now: number, st: Setting
 
   switch (action.type) {
     case 'start':
+      // A Break stopped by Reset starts from where it waits; otherwise a new Pomodoro.
+      if (isWaitingToStart(s)) return { state: { ...s, paused: false, endsAt: now + (s.remainingMs ?? 0), remainingMs: null }, effects: fx };
       return { state: startPhase(s, 'pomodoro', now, st), effects: fx };
     case 'pause':
       return { state: { ...s, paused: true, remainingMs: (s.endsAt ?? now) - now, endsAt: null }, effects: fx };
@@ -204,10 +206,11 @@ export function dispatch(s: TimerState, action: Action, now: number, st: Setting
     case 'endNow':
       if (s.phase === 'pomodoro') return { state: completePomodoro(s, now, st, fx), effects: fx };
       return { state: completeBreak(s), effects: fx };
-    case 'reset': {
-      const full = s.durationMs ?? 0;
-      return { state: s.paused ? { ...s, remainingMs: full } : { ...s, endsAt: now + full }, effects: fx };
-    }
+    case 'reset':
+      // Reset never starts the clock: a Pomodoro goes back to idle, a Break waits at full length.
+      if (s.phase === 'pomodoro')
+        return { state: { ...s, phase: 'idle', paused: false, endsAt: null, remainingMs: null, durationMs: null }, effects: fx };
+      return { state: { ...s, paused: true, endsAt: null, remainingMs: s.durationMs }, effects: fx };
     case 'startBreak':
       return { state: startPhase(closeSeriesIfLong(s), s.pendingBreak ?? 'shortBreak', now, st), effects: fx };
     case 'snooze': {
@@ -238,6 +241,7 @@ export function dispatch(s: TimerState, action: Action, now: number, st: Setting
  * `resetSeries` (a setting, allowed in every state) is not listed.
  */
 export function allowedActions(s: TimerState): ActionType[] {
+  if (isWaitingToStart(s)) return ['start', 'endNow'];
   if (isTimed(s.phase)) return [s.paused ? 'resume' : 'pause', 'endNow', 'reset'];
   switch (s.phase) {
     case 'idle':
@@ -250,6 +254,19 @@ export function allowedActions(s: TimerState): ActionType[] {
     default:
       return [];
   }
+}
+
+/** A Break stopped by Reset: full length left, the clock not running until Start. */
+export function isWaitingToStart(s: TimerState): boolean {
+  return isTimed(s.phase) && s.paused && s.remainingMs !== null && s.remainingMs === s.durationMs;
+}
+
+/**
+ * State for a freshly opened tab: the cycle starts over (idle, new Series),
+ * only today's count of completed Pomodoros carries over.
+ */
+export function newSession(prev: TimerState): TimerState {
+  return { ...initialState(), todayCount: prev.todayCount, todayKey: prev.todayKey };
 }
 
 /** The pause/resume action available now, or null when the current phase cannot be paused. */

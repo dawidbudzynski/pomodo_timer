@@ -35,7 +35,7 @@ Pomodoro → Break Prompt → Short Break → Return Prompt → Pomodoro … ; e
 - Shown once when a Break ends, with a single Signal-like sound (a different sound) and no Escalation. The next Pomodoro starts only on click.
 
 ### Controls
-- Start / Pause (Pomodoro and Break), End now, Reset (restart current phase).
+- Start / Pause (Pomodoro and Break), End now, Reset. Reset never starts the clock: in a Pomodoro it goes back to idle (Series kept), in a Break it stops at full length; both wait for Start.
 - Series progress as dots (● ● ○ ○); resetting the Series lives in Settings.
 
 ### Settings (persisted)
@@ -48,7 +48,7 @@ Pomodoro 25, Short Break 5, Long Break 15 min; Long Break every 4 Pomodoros; Sno
 
 ### Persistence
 - Settings and timer state (phase, deadlines, Series count, Snooze state, today's completed Pomodoros) in `localStorage`.
-- On load, state is restored. If a deadline passed while the tab was closed, the matching Prompt is shown immediately.
+- Opening (or reloading) the tab starts the cycle over: idle, new Series. Settings and today's count of completed Pomodoros are kept. (Changed after v1: originally the running state was restored.)
 - Firefox blocks audio until a user gesture: while audio is locked, a bar "Kliknij, aby włączyć dźwięk" is shown.
 
 ### Look

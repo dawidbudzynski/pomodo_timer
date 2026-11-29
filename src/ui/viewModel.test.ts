@@ -40,6 +40,17 @@ describe('buildScreen', () => {
     expect(buildScreen(snoozed, st, 26 * MIN).main.showPauseHint).toBe(false);
   });
 
+  it('a Break stopped by Reset offers Start and no pause hint', () => {
+    const prompt = tick(started, 25 * MIN, st).state;
+    const brk = dispatch(prompt, { type: 'startBreak' }, 25 * MIN, st).state;
+    const reset = dispatch(brk, { type: 'reset' }, 27 * MIN, st).state;
+    const m = buildScreen(reset, st, 40 * MIN);
+    expect(m.main.time).toBe('05:00');
+    expect(m.main.sub).toBe('Kliknij Start, aby zacząć');
+    expect(m.main.actions).toEqual(['start', 'endNow']);
+    expect(m.main.showPauseHint).toBe(false);
+  });
+
   it('a Break Prompt shows Break Debt, the Snooze options, and an alternating tab title', () => {
     const s = tick(started, 25 * MIN + 72_000, st).state;
     const a = buildScreen(s, st, 25 * MIN + 72_000);
