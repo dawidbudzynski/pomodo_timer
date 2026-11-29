@@ -19,3 +19,9 @@ export function parseMinutesList(text: string): number[] | null {
   if (!parts.length || parts.some(n => !Number.isFinite(n) || n <= 0)) return null;
   return [...new Set(parts)].sort((a, b) => a - b);
 }
+
+/** Local wall-clock time of day, e.g. 14:05 (when a phase ends). */
+export function formatClock(at: number): string {
+  const d = new Date(at);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

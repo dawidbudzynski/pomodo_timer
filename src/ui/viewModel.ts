@@ -1,9 +1,9 @@
 /** Pure mapping from timer state to what the screen and the tab show. */
 import type { Settings } from '../domain/settings';
-import { type TimerState, allowedActions, breakDebt, isWaitingToStart, pauseToggle, progress, remaining, todayCount } from '../domain/timer';
+import { type BreakKind, type TimerState, allowedActions, breakDebt, isWaitingToStart, pauseToggle, progress, remaining, todayCount } from '../domain/timer';
 import { t } from '../i18n/pl';
-import { formatCountdown, formatElapsed } from './format';
-import type { MainViewModel } from './mainView';
+import { formatClock, formatCountdown, formatElapsed } from './format';
+import type { Insight, MainViewModel } from './mainView';
 import type { PromptModel } from './promptOverlay';
 
 export interface ScreenModel {
@@ -13,6 +13,28 @@ export interface ScreenModel {
 }
 
 const MIN = 60_000;
+const DATE_FORMAT = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The side card: when the current phase ends on the wall clock, or what to do next. */
+function buildInsight(s: TimerState, st: Settings, now: number, debt: string, nextBreak: BreakKind): Insight {
+  const i = t.insight;
+  switch (s.phase) {
+    case 'idle':
+      return { label: i.idleLabel, value: i.minutes(st.pomodoroMin), note: i.idleNote };
+    case 'returnPrompt':
+      return { label: i.returnLabel, value: i.minutes(st.pomodoroMin), note: i.returnNote };
+    case 'breakPrompt':
+      return { label: i.promptLabel, value: debt, note: i.promptNote };
+    case 'snoozed':
+      return { label: i.snoozedLabel, value: formatClock(s.snoozeEndsAt ?? now), note: i.snoozedNote(debt) };
+    default:
+      if (isWaitingToStart(s)) return { label: i.waitingLabel, value: i.minutes(Math.round((s.durationMs ?? 0) / MIN)), note: i.waitingNote };
+      if (s.paused) return { label: i.pausedLabel, value: i.pausedValue, note: i.pausedNote };
+      if (s.phase === 'pomodoro') return { label: i.pomodoroLabel, value: formatClock(s.endsAt ?? now), note: i.pomodoroNote(nextBreak) };
+      return { label: i.breakLabel, value: formatClock(s.endsAt ?? now), note: i.breakNote };
+  }
+}
 
 export function buildScreen(s: TimerState, st: Settings, now: number): ScreenModel {
   const debt = formatElapsed(breakDebt(s, now));
@@ -77,6 +99,8 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
   return {
     main: {
       phase: s.phase,
+      date: capitalize(DATE_FORMAT.format(now)),
+      insight: buildInsight(s, st, now, debt, nextBreak),
       time,
       sub,
       progress: progress(s, now),

@@ -14,7 +14,7 @@ export function createTabIndicator(favicon: HTMLLinkElement | null) {
       lastIcon = key;
       g.clearRect(0, 0, 32, 32);
       g.lineWidth = 5;
-      g.strokeStyle = 'rgba(255,255,255,.3)';
+      g.strokeStyle = 'rgba(128,128,136,.35)';
       g.beginPath();
       g.arc(16, 16, 12, 0, Math.PI * 2);
       g.stroke();

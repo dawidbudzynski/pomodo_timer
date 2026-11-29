@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCountdown, formatElapsed, parseMinutesList } from './format';
+import { formatClock, formatCountdown, formatElapsed, parseMinutesList } from './format';
 
 describe('formatCountdown', () => {
   it('rounds up and pads', () => {
@@ -28,5 +28,12 @@ describe('parseMinutesList', () => {
     expect(parseMinutesList('')).toBeNull();
     expect(parseMinutesList('1, 0')).toBeNull();
     expect(parseMinutesList('1, abc')).toBeNull();
+  });
+});
+
+describe('formatClock', () => {
+  it('shows local hours and minutes with leading zeros', () => {
+    expect(formatClock(new Date(2026, 10, 29, 9, 5, 59).getTime())).toBe('09:05');
+    expect(formatClock(new Date(2026, 10, 29, 14, 40).getTime())).toBe('14:40');
   });
 });

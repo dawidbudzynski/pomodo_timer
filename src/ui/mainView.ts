@@ -1,9 +1,16 @@
-/** Main view: prototype variant A (centred glass card with a progress ring). */
+/** Main view: a light dashboard with the timer card, a phase "insight" card and Series / today stats. */
 import type { ActionType, Phase } from '../domain/timer';
 import { t } from '../i18n/pl';
 
+export interface Insight {
+  label: string;
+  value: string;
+  note: string;
+}
+
 export interface MainViewModel {
   phase: Phase;
+  date: string;
   time: string;
   sub: string;
   progress: number;
@@ -12,42 +19,73 @@ export interface MainViewModel {
   today: number;
   actions: ActionType[];
   showPauseHint: boolean;
+  insight: Insight;
 }
 
 const CONTROLS: ActionType[] = ['start', 'resume', 'pause', 'startBreak', 'endNow', 'reset', 'skip'];
 const PRIMARY: ActionType[] = ['start', 'resume', 'startBreak'];
-const RING_LENGTH = 2 * Math.PI * 90;
+/** Phases where the progress bar means something (a countdown is running or paused). */
+const COUNTING: Phase[] = ['pomodoro', 'shortBreak', 'longBreak', 'snoozed'];
+const TODAY_ROW = 8;
+
+const GEAR = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.4 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;
+const LOGO = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="13" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 13V9.5M10 3h4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 
 export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionType): void; onOpenSettings(): void }) {
   root.innerHTML = `
-    <main class="main">
-      <section class="card glass" aria-live="polite">
-        <button class="icon-btn settings-btn" type="button" data-settings aria-label="${t.settingsButton}" title="${t.settingsButton}">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.4 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
-        </button>
-        <div class="phase" data-ref="phase"></div>
-        <div class="ringbox">
-          <svg viewBox="0 0 200 200" class="ring" aria-hidden="true">
-            <circle class="track" cx="100" cy="100" r="90" fill="none" stroke-width="8" />
-            <circle class="prog" data-ref="ring" cx="100" cy="100" r="90" fill="none" stroke-width="8"
-                    stroke-dasharray="${RING_LENGTH}" stroke-dashoffset="${RING_LENGTH}" />
-          </svg>
-          <div class="center">
-            <div class="time" data-ref="time" role="timer"></div>
-            <div class="sub" data-ref="sub"></div>
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand"><span class="logo">${LOGO}</span><span>${t.appName}</span></div>
+        <div class="topbar-end">
+          <span class="chip date" data-ref="date"></span>
+          <button class="icon-btn" type="button" data-settings aria-label="${t.settingsButton}" title="${t.settingsButton}">${GEAR}</button>
+        </div>
+      </header>
+
+      <div class="heading">
+        <h1 data-ref="phase" aria-live="polite"></h1>
+        <span class="chip" data-ref="sub"></span>
+      </div>
+
+      <main class="board">
+        <section class="card timer-card" aria-labelledby="timer-heading">
+          <h2 class="card-title" id="timer-heading">${t.timerHeading}</h2>
+          <div class="time" data-ref="time" role="timer"></div>
+          <div class="meter" data-ref="meter">
+            <div class="meter-track"><div class="meter-fill" data-ref="fill"></div></div>
+            <span class="chip meter-chip" data-ref="pct"></span>
           </div>
-        </div>
-        <div class="dots" data-ref="dots"></div>
-        <div class="controls">
-          ${CONTROLS.map(a => `<button type="button" class="btn ${PRIMARY.includes(a) ? 'primary' : ''}" data-action="${a}"${a === 'pause' || a === 'resume' ? ' aria-keyshortcuts="Space"' : ''} hidden>${t.action[a]}</button>`).join('')}
-        </div>
-        <div class="shortcut-hint" data-ref="pauseHint" aria-hidden="true" hidden>${t.pauseHint}</div>
-        <div class="sub today">${t.today}: <b data-ref="today"></b> 🍅</div>
-      </section>
-    </main>`;
+          <div class="controls">
+            ${CONTROLS.map(a => `<button type="button" class="btn${PRIMARY.includes(a) ? ' primary' : ''}" data-action="${a}"${a === 'pause' || a === 'resume' ? ' aria-keyshortcuts="Space"' : ''} hidden>${t.action[a]}</button>`).join('')}
+          </div>
+          <div class="shortcut-hint" data-ref="pauseHint" aria-hidden="true" hidden><kbd>${t.pauseHintKey}</kbd> ${t.pauseHint}</div>
+        </section>
+
+        <section class="card insight" aria-live="off">
+          <span class="chip on-dark" data-ref="insightLabel"></span>
+          <div class="insight-value" data-ref="insightValue"></div>
+          <p class="insight-note" data-ref="insightNote"></p>
+        </section>
+
+        <section class="card stats">
+          <div class="stat-head"><h2 class="card-title">${t.series}</h2><span class="stat-aside" data-ref="seriesText"></span></div>
+          <div class="segments" data-ref="segments"></div>
+          <div class="divider"></div>
+          <div class="stat-head"><h2 class="card-title">${t.today}</h2></div>
+          <div class="today">
+            <div><div class="today-count" data-ref="today"></div><div class="stat-aside" data-ref="todayUnit"></div></div>
+            <div class="dotgrid" data-ref="dots" aria-hidden="true"></div>
+          </div>
+        </section>
+      </main>
+    </div>`;
 
   const ref = <T extends Element = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
-  const els = { phase: ref('phase'), time: ref('time'), sub: ref('sub'), today: ref('today'), dots: ref('dots'), ring: ref<SVGCircleElement>('ring'), pauseHint: ref('pauseHint') };
+  const els = {
+    date: ref('date'), phase: ref('phase'), sub: ref('sub'), time: ref('time'), meter: ref('meter'), fill: ref('fill'), pct: ref('pct'),
+    pauseHint: ref('pauseHint'), insightLabel: ref('insightLabel'), insightValue: ref('insightValue'), insightNote: ref('insightNote'),
+    seriesText: ref('seriesText'), segments: ref('segments'), today: ref('today'), todayUnit: ref('todayUnit'), dots: ref('dots'),
+  };
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-action]')];
 
   root.addEventListener('click', e => {
@@ -61,22 +99,56 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
     else handlers.onAction(target.dataset.action as ActionType);
   });
 
+  const setText = (el: HTMLElement, text: string) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
+
+  let lastSegments = '';
   let lastDots = '';
   return {
     update(vm: MainViewModel) {
-      els.phase.textContent = t.phase[vm.phase];
-      els.time.textContent = vm.time;
-      els.sub.textContent = vm.sub;
+      setText(els.date, vm.date);
+      setText(els.phase, t.phase[vm.phase]);
+      setText(els.sub, vm.sub);
+      setText(els.time, vm.time);
+
+      const counting = COUNTING.includes(vm.phase);
+      els.meter.classList.toggle('idle', !counting);
+      const pct = counting ? Math.round(vm.progress * 100) : 0;
+      els.fill.style.width = `${counting ? vm.progress * 100 : 0}%`;
+      els.pct.style.left = `clamp(1.6rem, ${pct}%, calc(100% - 1.6rem))`;
+      setText(els.pct, `${pct}%`);
+
       els.pauseHint.hidden = !vm.showPauseHint;
-      els.today.textContent = String(vm.today);
-      els.ring.style.strokeDashoffset = String((1 - vm.progress) * RING_LENGTH);
-      const dotsKey = `${vm.seriesCount}/${vm.longBreakEvery}`;
+      for (const b of buttons) b.hidden = !vm.actions.includes(b.dataset.action as ActionType);
+
+      setText(els.insightLabel, vm.insight.label);
+      setText(els.insightValue, vm.insight.value);
+      setText(els.insightNote, vm.insight.note);
+
+      // Series: one segment per Pomodoro; the running one fills as it progresses.
+      const done = Math.min(vm.seriesCount, vm.longBreakEvery);
+      const partial = vm.phase === 'pomodoro' ? Math.round(vm.progress * 100) : 0;
+      const segKey = `${done}/${vm.longBreakEvery}/${partial}`;
+      if (segKey !== lastSegments) {
+        lastSegments = segKey;
+        setText(els.seriesText, t.seriesOf(done, vm.longBreakEvery));
+        els.segments.setAttribute('aria-label', t.seriesLabel(done, vm.longBreakEvery));
+        els.segments.setAttribute('role', 'img');
+        els.segments.innerHTML = Array.from({ length: vm.longBreakEvery }, (_, i) => {
+          const w = i < done ? 100 : i === done ? partial : 0;
+          return `<span class="segment"><span class="segment-fill" style="width:${w}%"></span></span>`;
+        }).join('');
+      }
+
+      setText(els.today, String(vm.today));
+      setText(els.todayUnit, t.todayUnit(vm.today));
+      const slots = Math.max(TODAY_ROW * 2, Math.ceil(vm.today / TODAY_ROW) * TODAY_ROW);
+      const dotsKey = `${vm.today}/${slots}`;
       if (dotsKey !== lastDots) {
         lastDots = dotsKey;
-        els.dots.setAttribute('aria-label', t.seriesLabel(vm.seriesCount, vm.longBreakEvery));
-        els.dots.innerHTML = Array.from({ length: vm.longBreakEvery }, (_, i) => `<span class="dot ${i < vm.seriesCount ? 'on' : ''}"></span>`).join('');
+        els.dots.innerHTML = Array.from({ length: slots }, (_, i) => `<span class="dot${i < vm.today ? ' on' : ''}"></span>`).join('');
       }
-      for (const b of buttons) b.hidden = !vm.actions.includes(b.dataset.action as ActionType);
     },
   };
 }

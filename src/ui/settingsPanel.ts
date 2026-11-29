@@ -16,7 +16,7 @@ export interface SettingsHandlers {
 
 export function mountSettingsPanel(container: HTMLElement, h: SettingsHandlers) {
   const dialog = document.createElement('dialog');
-  dialog.className = 'settings glass';
+  dialog.className = 'settings';
   dialog.setAttribute('aria-labelledby', 'settings-title');
   container.append(dialog);
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../domain/settings';
 import { dispatch, initialState, tick } from '../domain/timer';
 import { buildScreen } from './viewModel';
+import { formatClock } from './format';
 
 const MIN = 60_000;
 const st = DEFAULT_SETTINGS;
@@ -21,6 +22,13 @@ describe('buildScreen', () => {
     expect(m.main.time).toBe('15:00');
     expect(m.main.sub).toBe('Następnie: krótka przerwa');
     expect(m.title).toBe('15:00 • Pomodoro');
+  });
+
+  it('the side card tells when the running phase ends on the wall clock', () => {
+    expect(buildScreen(initialState(), st, 0).main.insight).toMatchObject({ label: 'Gotowy', value: '25 min' });
+    expect(buildScreen(started, st, MIN).main.insight).toMatchObject({ label: 'Przerwa o', value: formatClock(25 * MIN) });
+    const paused = dispatch(started, { type: 'pause' }, MIN, st).state;
+    expect(buildScreen(paused, st, 2 * MIN).main.insight.label).toBe('Wstrzymano');
   });
 
   it('a paused Pomodoro marks the tab title and keeps the pause hint', () => {

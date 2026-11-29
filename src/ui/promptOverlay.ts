@@ -46,24 +46,29 @@ export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(
 }
 
 function breakHtml(m: Extract<PromptModel, { kind: 'break' }>): string {
-  const extra = [m.missed ? t.prompt.missed(m.missed) : '', m.snoozeCount ? t.prompt.snoozed(m.snoozeCount) : ''].filter(Boolean).join(' · ');
+  const extra = [m.missed ? t.prompt.missed(m.missed) : '', m.snoozeCount ? t.prompt.snoozed(m.snoozeCount) : ''].filter(Boolean);
   return `
-    <div class="prompt-card glass">
-      <div class="pulse" aria-hidden="true"></div>
+    <div class="prompt-card">
+      <div class="prompt-chips">
+        <span class="chip alert"><span class="pulse" aria-hidden="true"></span>${t.prompt.debt}</span>
+        ${extra.map(x => `<span class="chip">${x}</span>`).join('')}
+      </div>
       <h2 id="prompt-title">${t.prompt.breakTitle(m.pendingBreak)}</h2>
-      <div class="sub">${t.prompt.debt} <span class="debt" data-ref="debt"></span>${extra ? ` · ${extra}` : ''}</div>
+      <div class="prompt-debt" data-ref="debt"></div>
       <button type="button" class="btn primary big" data-action="startBreak">${t.prompt.startBreak(m.breakMin)}</button>
-      <div class="sub">${t.prompt.snoozeLabel}</div>
-      <div class="snoozes">${m.snoozeOptionsMin.map(min => `<button type="button" class="btn" data-snooze="${min}">${t.prompt.snoozeOption(min)}</button>`).join('')}</div>
+      <div class="prompt-snooze">
+        <span class="prompt-label">${t.prompt.snoozeLabel}</span>
+        <div class="snoozes">${m.snoozeOptionsMin.map(min => `<button type="button" class="btn" data-snooze="${min}">${t.prompt.snoozeOption(min)}</button>`).join('')}</div>
+      </div>
       <button type="button" class="btn ghost" data-action="skip">${t.prompt.skip}</button>
     </div>`;
 }
 
 function returnHtml(m: Extract<PromptModel, { kind: 'return' }>): string {
   return `
-    <div class="prompt-card glass">
-      <h2 id="prompt-title">${t.prompt.returnTitle}</h2>
-      <div class="sub">${t.prompt.returnBody}</div>
+    <div class="prompt-card">
+      <div class="prompt-chips"><span class="chip done">✓ ${t.prompt.returnTitle}</span></div>
+      <h2 id="prompt-title">${t.prompt.returnBody}</h2>
       <button type="button" class="btn primary big" data-action="start">${t.prompt.startPomodoro(m.pomodoroMin)}</button>
     </div>`;
 }
