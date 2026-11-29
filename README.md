@@ -2,26 +2,27 @@
 
 A Pomodoro timer whose Break can be Snoozed and keeps reminding you, louder each time, when you are away. Runs as a static web app in a browser tab, with nothing to install. See `GLOSSARY.md`, `docs/adr/` and `.scratch/pomodoro-v1/spec.md`.
 
-## Running on Ubuntu (no installation)
+## Use it
 
-Needs only `git` (or a browser to download a zip), `python3` and Firefox, all of which ship with Ubuntu. CI publishes the built app to the `dist` branch on every push to `main`.
+**https://dawidbudzynski.github.io/pomodo_timer/**
+
+Open it in Firefox and pin the tab (right-click the tab → *Pin Tab*). Firefox blocks audio until you interact with the page: while a yellow bar says "Kliknij gdziekolwiek, aby włączyć dźwięk", click anywhere once. Settings and timer state are stored in your browser only.
+
+CI publishes the built app to the `dist` branch on every push to `main`, and GitHub Pages serves that branch.
+
+## Running locally on Ubuntu (offline, no installation)
+
+Only needed if you prefer not to use the hosted page. Needs `git` (or a browser to download a zip), `python3` and Firefox, all of which ship with Ubuntu.
 
 ### 1. Download
 
-The repository is private, so GitHub asks you to authenticate.
+**Option A: git clone (easy to update)**
 
-**Option A: git clone (recommended, easy to update)**
+```sh
+git clone -b dist --single-branch https://github.com/dawidbudzynski/pomodo_timer.git ~/pomodoro
+```
 
-1. On GitHub: *Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token*.
-   - Repository access: *Only select repositories* → `pomodo_timer`.
-   - Permissions: *Contents: Read-only*.
-2. Clone the `dist` branch and paste the token when git asks for a password:
-   ```sh
-   git clone -b dist --single-branch https://github.com/dawidbudzynski/pomodo_timer.git ~/pomodoro
-   ```
-   To avoid pasting the token on every `git pull`, run `git config --global credential.helper store` once (this saves the token in plain text in `~/.git-credentials`).
-
-**Option B: zip (no token needed if you are logged in to GitHub in Firefox)**
+**Option B: zip**
 
 Open `https://github.com/dawidbudzynski/pomodo_timer/archive/refs/heads/dist.zip`, then:
 ```sh
@@ -34,9 +35,7 @@ unzip ~/Downloads/pomodo_timer-dist.zip -d ~ && mv ~/pomodo_timer-dist ~/pomodor
 cd ~/pomodoro && python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open `http://localhost:8080` in Firefox, then right-click the tab → *Pin Tab*. Serve over `localhost` rather than opening `index.html` directly: Firefox handles modules and notifications poorly on `file://` (see ADR 0001).
-
-Firefox blocks audio until you interact with the page. While audio is blocked, a yellow bar says "Kliknij gdziekolwiek, aby włączyć dźwięk". Click anywhere once after each page load.
+Open `http://localhost:8080` in Firefox and pin the tab. Serve over `localhost` rather than opening `index.html` directly: Firefox handles modules and notifications poorly on `file://` (see ADR 0001).
 
 ### 3. Update
 
@@ -56,7 +55,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory /home/<you>/pomodoro
 
 The open question for v1 is whether Firefox delivers Signals on time from a **background** tab (issue `.scratch/pomodoro-v1/issues/05-sound-adapter.md`).
 
-1. Open the app, click anywhere so the yellow bar disappears, and check that the system volume is up.
+1. Open the app (hosted or local), click anywhere so the yellow bar disappears, and check that the system volume is up.
 2. Open settings (⚙) and set **Pomodoro = 2** and **Powtarzaj Sygnał co = 1**. Click *Odsłuchaj* next to *Sygnał przerwy* to check that you hear it.
 3. Click **Start**, then switch to another application (or another Firefox tab) and leave it for about 10 minutes.
 4. Expected result:
