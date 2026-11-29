@@ -39,9 +39,9 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
         </div>
         <div class="dots" data-ref="dots"></div>
         <div class="controls">
-          ${CONTROLS.map(a => `<button type="button" class="btn ${PRIMARY.includes(a) ? 'primary' : ''}" data-action="${a}" hidden>${t.action[a]}</button>`).join('')}
+          ${CONTROLS.map(a => `<button type="button" class="btn ${PRIMARY.includes(a) ? 'primary' : ''}" data-action="${a}"${a === 'pause' || a === 'resume' ? ' aria-keyshortcuts="Space"' : ''} hidden>${t.action[a]}</button>`).join('')}
         </div>
-        <div class="shortcut-hint" data-ref="pauseHint" hidden>${t.pauseHint}</div>
+        <div class="shortcut-hint" data-ref="pauseHint" aria-hidden="true" hidden>${t.pauseHint}</div>
         <div class="sub today">${t.today}: <b data-ref="today"></b> 🍅</div>
       </section>
     </main>`;
@@ -53,6 +53,10 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
   root.addEventListener('click', e => {
     const target = (e.target as Element).closest<HTMLElement>('[data-action], [data-settings]');
     if (!target) return;
+    // After a mouse click, drop focus so Space reaches the pause shortcut instead of
+    // re-activating this button. Keyboard activation (detail 0) keeps focus where it is.
+    // Blurring before opening Settings also stops the dialog from restoring focus here.
+    if (e.detail > 0) target.blur();
     if (target.dataset.settings !== undefined) handlers.onOpenSettings();
     else handlers.onAction(target.dataset.action as ActionType);
   });

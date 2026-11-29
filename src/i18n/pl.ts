@@ -53,7 +53,7 @@ export const t = {
     idle: 'Pomodoro',
     breakAlert: '⏰ Przerwa!',
     breakWaiting: (debt: string) => `${debt} • przerwa czeka`,
-    paused: (time: string, phase: string) => `⏸ Wstrzymano · ${time} • ${phase}`,
+    paused: (time: string, phase: string) => `⏸ ${time} • ${phase}`,
     running: (time: string, phase: string) => `${time} • ${phase}`,
   },
   notification: {

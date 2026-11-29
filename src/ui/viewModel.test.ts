@@ -23,6 +23,23 @@ describe('buildScreen', () => {
     expect(m.title).toBe('15:00 • Pomodoro');
   });
 
+  it('a paused Pomodoro marks the tab title and keeps the pause hint', () => {
+    const paused = dispatch(started, { type: 'pause' }, 10 * MIN, st).state;
+    const m = buildScreen(paused, st, 12 * MIN);
+    expect(m.main.sub).toBe('Wstrzymano');
+    expect(m.title).toBe('⏸ 15:00 • Pomodoro');
+    expect(m.main.showPauseHint).toBe(true);
+  });
+
+  it('shows the pause hint only when the phase can be paused', () => {
+    expect(buildScreen(started, st, MIN).main.showPauseHint).toBe(true);
+    expect(buildScreen(initialState(), st, 0).main.showPauseHint).toBe(false);
+    const prompt = tick(started, 25 * MIN, st).state;
+    expect(buildScreen(prompt, st, 25 * MIN).main.showPauseHint).toBe(false);
+    const snoozed = dispatch(prompt, { type: 'snooze', minutes: 5 }, 25 * MIN, st).state;
+    expect(buildScreen(snoozed, st, 26 * MIN).main.showPauseHint).toBe(false);
+  });
+
   it('a Break Prompt shows Break Debt, the Snooze options, and an alternating tab title', () => {
     const s = tick(started, 25 * MIN + 72_000, st).state;
     const a = buildScreen(s, st, 25 * MIN + 72_000);

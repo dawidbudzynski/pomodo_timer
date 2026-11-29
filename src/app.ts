@@ -1,5 +1,5 @@
 /** Wires the pure timer to the browser: clock loop, storage, sound, notifications and the UI. */
-import { type Action, type Effect, type Result, type TimerState, dispatch, tick } from './domain/timer';
+import { type Action, type Effect, type Result, type TimerState, dispatch, pauseToggle, tick } from './domain/timer';
 import type { Settings } from './domain/settings';
 import { type KeyValueStore, load, save } from './adapters/storage';
 import { createSoundPlayer } from './adapters/sound';
@@ -14,6 +14,7 @@ import { t } from './i18n/pl';
 const RETURN_VOLUME = 0.55;
 const PREVIEW_VOLUME = 0.7;
 const TICK_MS = 250;
+const INTERACTIVE = 'button, a[href], input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])';
 
 function browserStore(): KeyValueStore {
   try {
@@ -99,12 +100,16 @@ export function startApp(root: HTMLElement) {
   // Any interaction unlocks audio (Firefox autoplay policy).
   document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
   document.addEventListener('keydown', () => sound.unlock(), { capture: true });
+  // Space toggles pause. Modified presses belong to the system (layout switch, window menu),
+  // and a focused control keeps its native Space behaviour for keyboard users.
   document.addEventListener('keydown', event => {
-    if (event.code !== 'Space' || event.repeat || document.querySelector('dialog[open]')) return;
+    if (event.code !== 'Space' || event.repeat || event.isComposing) return;
+    if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+    if (document.querySelector('dialog[open]')) return;
     const target = event.target;
-    if (target instanceof Element && target.closest('button, a, input, select, textarea, [contenteditable="true"]')) return;
-    const action = timer.paused ? 'resume' : 'pause';
-    if (timer.phase !== 'pomodoro' && timer.phase !== 'shortBreak' && timer.phase !== 'longBreak') return;
+    if (target instanceof HTMLElement && (target.isContentEditable || target.closest(INTERACTIVE))) return;
+    const action = pauseToggle(timer);
+    if (!action) return;
     event.preventDefault();
     act({ type: action });
   });

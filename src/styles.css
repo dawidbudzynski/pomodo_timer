@@ -93,6 +93,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dot.on { background: var(--accent); }
 .controls { display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; }
 .shortcut-hint { margin-top: -0.65rem; color: var(--muted); font-size: 0.8rem; }
+/* No physical keyboard expected on touch-only devices. */
+@media (hover: none) and (pointer: coarse) { .shortcut-hint { display: none; } }
 
 /* Break Prompt / Return Prompt */
 .overlay {

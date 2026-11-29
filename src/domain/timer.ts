@@ -252,6 +252,11 @@ export function allowedActions(s: TimerState): ActionType[] {
   }
 }
 
+/** The pause/resume action available now, or null when the current phase cannot be paused. */
+export function pauseToggle(s: TimerState): 'pause' | 'resume' | null {
+  return allowedActions(s).find((a): a is 'pause' | 'resume' => a === 'pause' || a === 'resume') ?? null;
+}
+
 // ---------- selectors ----------
 
 /** Time left in the running Pomodoro, Break or Snooze. */

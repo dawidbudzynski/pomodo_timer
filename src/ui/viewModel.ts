@@ -1,6 +1,6 @@
 /** Pure mapping from timer state to what the screen and the tab show. */
 import type { Settings } from '../domain/settings';
-import { type TimerState, allowedActions, breakDebt, progress, remaining, todayCount } from '../domain/timer';
+import { type TimerState, allowedActions, breakDebt, pauseToggle, progress, remaining, todayCount } from '../domain/timer';
 import { t } from '../i18n/pl';
 import { formatCountdown, formatElapsed } from './format';
 import type { MainViewModel } from './mainView';
@@ -84,7 +84,7 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
       longBreakEvery: st.longBreakEvery,
       today: todayCount(s, now),
       actions: allowedActions(s).filter(a => a !== 'snooze'),
-      showPauseHint: s.phase === 'pomodoro' || s.phase === 'shortBreak' || s.phase === 'longBreak',
+      showPauseHint: pauseToggle(s) !== null,
     },
     prompt,
     title,
