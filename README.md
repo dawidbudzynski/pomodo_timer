@@ -83,3 +83,7 @@ npm run dev      # http://localhost:5173
 npm test         # Vitest
 npm run build    # type-check + build to dist/
 ```
+
+## License
+
+Copyright (c) 2026 Dawid Budzyński. All rights reserved. The source is public for reference only; see [LICENSE](LICENSE).
