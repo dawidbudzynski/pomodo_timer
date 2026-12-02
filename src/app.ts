@@ -5,6 +5,7 @@ import { type KeyValueStore, load, save } from './adapters/storage';
 import { createSoundPlayer } from './adapters/sound';
 import { showNotification } from './adapters/notifier';
 import { createTabIndicator } from './adapters/tab';
+import { createTheme } from './adapters/theme';
 import { mountMainView } from './ui/mainView';
 import { mountPromptOverlay } from './ui/promptOverlay';
 import { mountSettingsPanel } from './ui/settingsPanel';
@@ -37,7 +38,17 @@ export function startApp(root: HTMLElement) {
   const main = mountMainView(root, {
     onAction: type => act({ type } as Action),
     onOpenSettings: () => settingsPanel.open(),
+    onToggleTheme: () => theme.toggle(),
   });
+  const theme = createTheme(
+    {
+      root: document.documentElement,
+      store,
+      media: window.matchMedia?.('(prefers-color-scheme: dark)') ?? null,
+      themeColor: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]'),
+    },
+    next => main.setTheme(next),
+  );
   const prompt = mountPromptOverlay(document.body, { onAction: act }, root);
   const settingsPanel = mountSettingsPanel(document.body, {
     getSettings: () => settings,

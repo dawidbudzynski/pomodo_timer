@@ -22,11 +22,12 @@ function mount() {
   const root = document.querySelector<HTMLElement>('#app')!;
   const onAction = vi.fn<(a: ActionType) => void>();
   const onOpenSettings = vi.fn();
-  const view = mountMainView(root, { onAction, onOpenSettings });
+  const onToggleTheme = vi.fn();
+  const view = mountMainView(root, { onAction, onOpenSettings, onToggleTheme });
   const $ = (sel: string) => root.querySelector<HTMLElement>(sel)!;
   const visibleActions = () =>
     [...root.querySelectorAll<HTMLButtonElement>('[data-action]')].filter(b => !b.hidden).map(b => b.dataset.action);
-  return { root, view, onAction, onOpenSettings, $, visibleActions };
+  return { root, view, onAction, onOpenSettings, onToggleTheme, $, visibleActions };
 }
 
 describe('mountMainView', () => {
@@ -55,6 +56,16 @@ describe('mountMainView', () => {
     expect(m.onAction).toHaveBeenCalledWith('start');
     m.$('[data-settings]').click();
     expect(m.onOpenSettings).toHaveBeenCalledOnce();
+  });
+
+  it('has a dark mode switch in the top bar that reflects the theme', () => {
+    const toggle = m.$('.topbar [data-theme-toggle]');
+    toggle.click();
+    expect(m.onToggleTheme).toHaveBeenCalledOnce();
+    m.view.setTheme('dark');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    m.view.setTheme('light');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('hides the status chip when there is nothing to say', () => {

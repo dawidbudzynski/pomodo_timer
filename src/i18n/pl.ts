@@ -36,6 +36,7 @@ export const t = {
   seriesOf: (done: number, of: number) => `${done} z ${of}`,
   seriesLabel: (done: number, of: number) => `Seria: ${done} z ${of}`,
   settingsButton: 'Ustawienia',
+  darkModeButton: 'Tryb ciemny',
   timerHeading: 'Timer',
   insight: {
     startNowLabel: 'Start teraz → koniec o',

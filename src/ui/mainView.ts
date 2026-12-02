@@ -1,5 +1,6 @@
 /** Main view: a light dashboard with the timer card, a phase "insight" card and Series / today stats. */
 import type { ActionType, Phase } from '../domain/timer';
+import type { Theme } from '../adapters/theme';
 import { t } from '../i18n/pl';
 
 export interface Insight {
@@ -33,15 +34,18 @@ const COUNTING: Phase[] = ['pomodoro', 'shortBreak', 'longBreak', 'snoozed'];
 const TODAY_ROW = 8;
 
 const GEAR = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.4 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;
+const MOON = `<svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>`;
+const SUN = `<svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>`;
 const LOGO = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="13" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 13V9.5M10 3h4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 
-export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionType): void; onOpenSettings(): void }) {
+export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionType): void; onOpenSettings(): void; onToggleTheme(): void }) {
   root.innerHTML = `
     <div class="shell">
       <header class="topbar">
         <div class="brand"><span class="logo">${LOGO}</span><span>${t.appName}</span></div>
         <div class="topbar-end">
           <span class="chip date" data-ref="date"></span>
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${t.darkModeButton}" title="${t.darkModeButton}">${MOON}${SUN}</button>
           <button class="icon-btn" type="button" data-settings aria-label="${t.settingsButton}" title="${t.settingsButton}">${GEAR}</button>
         </div>
       </header>
@@ -90,15 +94,17 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
     seriesText: ref('seriesText'), segments: ref('segments'), today: ref('today'), todayUnit: ref('todayUnit'), dots: ref('dots'),
   };
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-action]')];
+  const themeToggle = root.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
 
   root.addEventListener('click', e => {
-    const target = (e.target as Element).closest<HTMLElement>('[data-action], [data-settings]');
+    const target = (e.target as Element).closest<HTMLElement>('[data-action], [data-settings], [data-theme-toggle]');
     if (!target) return;
     // After a mouse click, drop focus so Space reaches the shortcut instead of
     // re-activating this button. Keyboard activation (detail 0) keeps focus where it is.
     // Blurring before opening Settings also stops the dialog from restoring focus here.
     if (e.detail > 0) target.blur();
     if (target.dataset.settings !== undefined) handlers.onOpenSettings();
+    else if (target.dataset.themeToggle !== undefined) handlers.onToggleTheme();
     else handlers.onAction(target.dataset.action as ActionType);
   });
 
@@ -109,6 +115,10 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
   let lastSegments = '';
   let lastDots = '';
   return {
+    /** The toggle is a pressed/unpressed "dark mode" switch; CSS swaps the moon for a sun. */
+    setTheme(theme: Theme) {
+      themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
+    },
     update(vm: MainViewModel) {
       setText(els.date, vm.date);
       setText(els.phase, t.phase[vm.phase]);
