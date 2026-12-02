@@ -48,21 +48,21 @@ describe('buildScreen', () => {
     expect(m.main.actions).toEqual(['start', 'endNow']);
   });
 
-  it('a Break Prompt shows Break Debt, the Snooze options, and an alternating tab title', () => {
+  it('a Break Prompt shows the Snooze options and an alternating tab title', () => {
     const s = tick(started, 25 * MIN + 72_000, st).state;
     const a = buildScreen(s, st, 25 * MIN + 72_000);
-    expect(a.prompt).toMatchObject({ kind: 'break', pendingBreak: 'shortBreak', breakMin: 5, debt: '01:12', snoozeOptionsMin: [1, 2, 5, 10] });
+    expect(a.prompt).toMatchObject({ kind: 'break', pendingBreak: 'shortBreak', breakMin: 5, snoozeOptionsMin: [1, 2, 5, 10] });
     const b = buildScreen(s, st, 25 * MIN + 73_000);
-    expect([a.title, b.title]).toEqual(['01:12 • przerwa czeka', '⏰ Przerwa!']);
+    expect([a.title, b.title]).toEqual(['01:12 • Przerwa', '⏰ Przerwa!']);
   });
 
-  it('a Snooze counts down the Snooze and keeps Break Debt visible, without the overlay', () => {
+  it('a Snooze counts down the Snooze without the overlay or a status line', () => {
     const prompt = tick(started, 25 * MIN, st).state;
     const snoozed = dispatch(prompt, { type: 'snooze', minutes: 5 }, 26 * MIN, st).state;
     const m = buildScreen(snoozed, st, 27 * MIN);
     expect(m.prompt.kind).toBe('none');
     expect(m.main.time).toBe('04:00');
-    expect(m.main.sub).toBe('Przerwa czeka od 02:00');
+    expect(m.main.sub).toBe('');
     expect(m.main.actions).toEqual(['startBreak', 'skip']);
   });
 });

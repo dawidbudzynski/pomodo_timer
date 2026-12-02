@@ -108,6 +108,7 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
       setText(els.date, vm.date);
       setText(els.phase, t.phase[vm.phase]);
       setText(els.sub, vm.sub);
+      els.sub.hidden = !vm.sub;
       setText(els.time, vm.time);
 
       const counting = COUNTING.includes(vm.phase);

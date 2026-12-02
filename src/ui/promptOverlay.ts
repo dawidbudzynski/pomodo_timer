@@ -4,7 +4,7 @@ import { t } from '../i18n/pl';
 
 export type PromptModel =
   | { kind: 'none' }
-  | { kind: 'break'; pendingBreak: BreakKind; breakMin: number; debt: string; snoozeOptionsMin: number[] }
+  | { kind: 'break'; pendingBreak: BreakKind; breakMin: number; snoozeOptionsMin: number[] }
   | { kind: 'return'; pomodoroMin: number };
 
 export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(a: Action): void }) {
@@ -40,7 +40,6 @@ export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(
         overlay.setAttribute('aria-labelledby', 'prompt-title');
         if (firstShow) overlay.querySelector<HTMLButtonElement>('.btn.primary')?.focus({ preventScroll: true });
       }
-      if (m.kind === 'break') overlay.querySelector('[data-ref="debt"]')!.textContent = m.debt;
     },
   };
 }
@@ -49,7 +48,6 @@ function breakHtml(m: Extract<PromptModel, { kind: 'break' }>): string {
   return `
     <div class="prompt-card">
       <h2 id="prompt-title">${t.prompt.breakTitle(m.pendingBreak)}</h2>
-      <p class="prompt-debt">${t.prompt.debt} <span data-ref="debt"></span></p>
       <button type="button" class="btn primary big" data-action="startBreak">${t.prompt.startBreak(m.breakMin)}</button>
       <div class="prompt-snooze">
         <span class="prompt-label">${t.prompt.snoozeLabel}</span>

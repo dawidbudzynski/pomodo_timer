@@ -181,7 +181,6 @@ kbd {
   box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.05), 0 40px 80px -30px rgba(16, 24, 40, 0.4);
 }
 .prompt-card h2 { font-size: 1.6rem; font-weight: 500; letter-spacing: -0.025em; }
-.prompt-debt { margin: -0.6rem 0 0; color: var(--muted); font-size: 1rem; font-variant-numeric: tabular-nums; }
 .prompt-snooze { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; }
 .prompt-label { color: var(--muted); font-size: 0.88rem; }
 @keyframes pop { from { transform: translateY(8px) scale(0.97); opacity: 0; } }

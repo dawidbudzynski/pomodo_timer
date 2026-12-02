@@ -25,9 +25,9 @@ function buildInsight(s: TimerState, st: Settings, now: number, debt: string, ne
     case 'returnPrompt':
       return { label: i.returnLabel, value: i.minutes(st.pomodoroMin), note: i.returnNote };
     case 'breakPrompt':
-      return { label: i.promptLabel, value: debt, note: i.promptNote };
+      return { label: i.promptLabel, value: debt, note: '' };
     case 'snoozed':
-      return { label: i.snoozedLabel, value: formatClock(s.snoozeEndsAt ?? now), note: i.snoozedNote(debt) };
+      return { label: i.snoozedLabel, value: formatClock(s.snoozeEndsAt ?? now), note: '' };
     default:
       if (isWaitingToStart(s)) return { label: i.waitingLabel, value: i.minutes(Math.round((s.durationMs ?? 0) / MIN)), note: i.waitingNote };
       if (s.paused) return { label: i.pausedLabel, value: i.pausedValue, note: i.pausedNote };
@@ -54,11 +54,11 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
       break;
     case 'breakPrompt':
       time = debt;
-      sub = t.sub.breakWaiting(debt);
+      sub = '';
       break;
     case 'snoozed':
       time = formatCountdown(left);
-      sub = t.sub.breakWaiting(debt);
+      sub = '';
       break;
     case 'pomodoro':
       time = formatCountdown(left);
@@ -75,7 +75,6 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
           kind: 'break',
           pendingBreak: s.pendingBreak ?? 'shortBreak',
           breakMin: s.pendingBreak === 'longBreak' ? st.longBreakMin : st.shortBreakMin,
-          debt,
           snoozeOptionsMin: st.snoozeOptionsMin,
         }
       : s.phase === 'returnPrompt'
