@@ -145,8 +145,17 @@ function completePomodoro(s: TimerState, at: number, st: Settings, fx: Effect[])
   );
 }
 
-function completeBreak(s: TimerState): TimerState {
-  return { ...s, phase: 'returnPrompt', paused: false, endsAt: null, remainingMs: null, durationMs: null };
+/** The Return Prompt repeats its sound at the Signal interval until the next Pomodoro starts; it never escalates. */
+function completeBreak(s: TimerState, at: number, st: Settings): TimerState {
+  return {
+    ...s,
+    phase: 'returnPrompt',
+    paused: false,
+    endsAt: null,
+    remainingMs: null,
+    durationMs: null,
+    nextSignalAt: at + st.signalIntervalMin * MIN,
+  };
 }
 
 /** Leaving a Break Prompt for good: a Long Break (taken or Skipped) closes the Series. */
@@ -158,10 +167,21 @@ function step(s: TimerState, now: number, st: Settings, fx: Effect[]): TimerStat
   if (isTimed(s.phase) && !s.paused && s.endsAt !== null && now >= s.endsAt) {
     if (s.phase === 'pomodoro') return completePomodoro(s, s.endsAt, st, fx);
     fx.push({ type: 'returnSound', scheduledAt: s.endsAt });
-    return completeBreak(s);
+    return completeBreak(s, s.endsAt, st);
   }
   if (s.phase === 'snoozed' && s.snoozeEndsAt !== null && now >= s.snoozeEndsAt) {
     return enterBreakPrompt(s, s.snoozeEndsAt, st, fx);
+  }
+  if (s.phase === 'returnPrompt' && s.nextSignalAt !== null && now >= s.nextSignalAt) {
+    const interval = st.signalIntervalMin * MIN;
+    let nextSignalAt = s.nextSignalAt;
+    let scheduledAt = nextSignalAt;
+    while (now >= nextSignalAt) {
+      scheduledAt = nextSignalAt;
+      nextSignalAt += interval;
+    }
+    fx.push({ type: 'returnSound', scheduledAt });
+    return { ...s, nextSignalAt };
   }
   if (s.phase === 'breakPrompt' && s.nextSignalAt !== null && now >= s.nextSignalAt) {
     const interval = st.signalIntervalMin * MIN;
@@ -205,7 +225,7 @@ export function dispatch(s: TimerState, action: Action, now: number, st: Setting
       return { state: { ...s, paused: false, endsAt: now + (s.remainingMs ?? 0), remainingMs: null }, effects: fx };
     case 'endNow':
       if (s.phase === 'pomodoro') return { state: completePomodoro(s, now, st, fx), effects: fx };
-      return { state: completeBreak(s), effects: fx };
+      return { state: completeBreak(s, now, st), effects: fx };
     case 'reset':
       // Reset never starts the clock: a Pomodoro goes back to idle, a Break waits at full length.
       if (s.phase === 'pomodoro')

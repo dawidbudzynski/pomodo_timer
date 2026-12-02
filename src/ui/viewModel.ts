@@ -1,6 +1,6 @@
 /** Pure mapping from timer state to what the screen and the tab show. */
 import type { Settings } from '../domain/settings';
-import { type BreakKind, type TimerState, allowedActions, breakDebt, isWaitingToStart, pauseToggle, progress, remaining, todayCount } from '../domain/timer';
+import { type BreakKind, type TimerState, allowedActions, breakDebt, isWaitingToStart, progress, remaining, todayCount } from '../domain/timer';
 import { t } from '../i18n/pl';
 import { formatClock, formatCountdown, formatElapsed } from './format';
 import type { Insight, MainViewModel } from './mainView';
@@ -76,8 +76,6 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
           pendingBreak: s.pendingBreak ?? 'shortBreak',
           breakMin: s.pendingBreak === 'longBreak' ? st.longBreakMin : st.shortBreakMin,
           debt,
-          missed: s.missed,
-          snoozeCount: s.snoozeCount,
           snoozeOptionsMin: st.snoozeOptionsMin,
         }
       : s.phase === 'returnPrompt'
@@ -108,7 +106,6 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
       longBreakEvery: st.longBreakEvery,
       today: todayCount(s, now),
       actions: allowedActions(s).filter(a => a !== 'snooze'),
-      showPauseHint: pauseToggle(s) !== null,
     },
     prompt,
     title,

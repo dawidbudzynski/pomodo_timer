@@ -4,7 +4,7 @@ import { t } from '../i18n/pl';
 
 export type PromptModel =
   | { kind: 'none' }
-  | { kind: 'break'; pendingBreak: BreakKind; breakMin: number; debt: string; missed: number; snoozeCount: number; snoozeOptionsMin: number[] }
+  | { kind: 'break'; pendingBreak: BreakKind; breakMin: number; debt: string; snoozeOptionsMin: number[] }
   | { kind: 'return'; pomodoroMin: number };
 
 export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(a: Action): void }) {
@@ -31,7 +31,7 @@ export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(
         return;
       }
       const key = m.kind === 'break'
-        ? `break|${m.pendingBreak}|${m.breakMin}|${m.missed}|${m.snoozeCount}|${m.snoozeOptionsMin.join()}`
+        ? `break|${m.pendingBreak}|${m.breakMin}|${m.snoozeOptionsMin.join()}`
         : `return|${m.pomodoroMin}`;
       if (key !== lastKey) {
         const firstShow = lastKey.split('|')[0] !== m.kind;
@@ -46,19 +46,14 @@ export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(
 }
 
 function breakHtml(m: Extract<PromptModel, { kind: 'break' }>): string {
-  const extra = [m.missed ? t.prompt.missed(m.missed) : '', m.snoozeCount ? t.prompt.snoozed(m.snoozeCount) : ''].filter(Boolean);
   return `
     <div class="prompt-card">
-      <div class="prompt-chips">
-        <span class="chip alert"><span class="pulse" aria-hidden="true"></span>${t.prompt.debt}</span>
-        ${extra.map(x => `<span class="chip">${x}</span>`).join('')}
-      </div>
       <h2 id="prompt-title">${t.prompt.breakTitle(m.pendingBreak)}</h2>
-      <div class="prompt-debt" data-ref="debt"></div>
+      <p class="prompt-debt">${t.prompt.debt} <span data-ref="debt"></span></p>
       <button type="button" class="btn primary big" data-action="startBreak">${t.prompt.startBreak(m.breakMin)}</button>
       <div class="prompt-snooze">
         <span class="prompt-label">${t.prompt.snoozeLabel}</span>
-        <div class="snoozes">${m.snoozeOptionsMin.map(min => `<button type="button" class="btn" data-snooze="${min}">${t.prompt.snoozeOption(min)}</button>`).join('')}</div>
+        ${m.snoozeOptionsMin.map(min => `<button type="button" class="btn" data-snooze="${min}">${t.prompt.snoozeOption(min)}</button>`).join('')}
       </div>
       <button type="button" class="btn ghost" data-action="skip">${t.prompt.skip}</button>
     </div>`;
@@ -67,8 +62,7 @@ function breakHtml(m: Extract<PromptModel, { kind: 'break' }>): string {
 function returnHtml(m: Extract<PromptModel, { kind: 'return' }>): string {
   return `
     <div class="prompt-card">
-      <div class="prompt-chips"><span class="chip done">✓ ${t.prompt.returnTitle}</span></div>
-      <h2 id="prompt-title">${t.prompt.returnBody}</h2>
+      <h2 id="prompt-title">${t.prompt.returnTitle}</h2>
       <button type="button" class="btn primary big" data-action="start">${t.prompt.startPomodoro(m.pomodoroMin)}</button>
     </div>`;
 }

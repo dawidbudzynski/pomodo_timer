@@ -32,7 +32,7 @@ Pomodoro → Break Prompt → Short Break → Return Prompt → Pomodoro … ; e
 - Break Debt = time since the Pomodoro ended without its Break being started.
 
 ### Return Prompt
-- Shown once when a Break ends, with a single Signal-like sound (a different sound) and no Escalation. The next Pomodoro starts only on click.
+- Shown when a Break ends, with a Signal-like sound (a different sound) that repeats at the Signal interval (and a system notification, if enabled) until the next Pomodoro starts; no Escalation. The next Pomodoro starts only on click.
 
 ### Controls
 - Start / Pause (Pomodoro and Break), End now, Reset. Reset never starts the clock: in a Pomodoro it goes back to idle (Series kept), in a Break it stops at full length; both wait for Start.

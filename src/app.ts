@@ -67,6 +67,7 @@ export function startApp(root: HTMLElement) {
         if (settings.notifications) showNotification(t.notification.title, t.notification.body);
       } else {
         sound.play(settings.returnSound, RETURN_VOLUME);
+        if (settings.notifications) showNotification(t.notification.returnTitle, t.notification.body);
       }
     }
   }

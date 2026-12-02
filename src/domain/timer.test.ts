@@ -134,13 +134,28 @@ describe('Breaks', () => {
     expect(b.state.phase).toBe('shortBreak');
   });
 
-  it('shows a Return Prompt with the Return sound when the Break ends, and never escalates it', () => {
+  it('shows a Return Prompt with the Return sound when the Break ends', () => {
     const t = finishPomodoro(timer().do({ type: 'start' })).do({ type: 'startBreak' }).wait(5 * MIN);
     expect(t.state.phase).toBe('returnPrompt');
     expect(t.effects).toEqual([expect.objectContaining({ type: 'returnSound' })]);
-    expect(t.wait(10 * MIN).effects).toEqual([]);
     t.do({ type: 'start' });
     expect(t.state.phase).toBe('pomodoro');
+  });
+
+  it('repeats the Return sound at the Signal interval until the next Pomodoro starts', () => {
+    const t = finishPomodoro(timer().do({ type: 'start' })).do({ type: 'startBreak' }).wait(5 * MIN);
+    expect(t.wait(MIN).effects).toEqual([]);
+    expect(t.wait(MIN).effects).toEqual([{ type: 'returnSound', scheduledAt: t.now }]);
+    // After a long gap only one sound plays, and the schedule stays on the interval grid.
+    const due = t.now + 6 * MIN;
+    expect(t.wait(7 * MIN).effects).toEqual([{ type: 'returnSound', scheduledAt: due }]);
+    t.do({ type: 'start' });
+    expect(t.wait(2 * MIN).effects).toEqual([]);
+  });
+
+  it('a Break ended early still reminds about the next Pomodoro', () => {
+    const t = finishPomodoro(timer().do({ type: 'start' })).do({ type: 'startBreak' }).wait(MIN).do({ type: 'endNow' });
+    expect(t.wait(2 * MIN).effects).toEqual([expect.objectContaining({ type: 'returnSound' })]);
   });
 
   it('ends a Break early without sound and counts it as a normal Break', () => {

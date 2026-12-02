@@ -133,8 +133,6 @@ kbd {
 .meter-chip { position: absolute; top: 0; transform: translateX(-50%); transition: left 0.3s linear; }
 .meter.idle .meter-chip { visibility: hidden; }
 .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.4rem; }
-.shortcut-hint { color: var(--muted); font-size: 0.85rem; }
-@media (hover: none) and (pointer: coarse) { .shortcut-hint { display: none; } }
 
 /* Insight card: grainy phase gradient */
 .insight {
@@ -183,17 +181,10 @@ kbd {
   box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.05), 0 40px 80px -30px rgba(16, 24, 40, 0.4);
 }
 .prompt-card h2 { font-size: 1.6rem; font-weight: 500; letter-spacing: -0.025em; }
-.prompt-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
-.prompt-debt { font-size: 4.2rem; font-weight: 330; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
-.prompt-snooze { display: grid; gap: 0.55rem; }
+.prompt-debt { margin: -0.6rem 0 0; color: var(--muted); font-size: 1rem; font-variant-numeric: tabular-nums; }
+.prompt-snooze { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; }
 .prompt-label { color: var(--muted); font-size: 0.88rem; }
-.snoozes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
-.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pop { from { transform: translateY(8px) scale(0.97); opacity: 0; } }
-@keyframes pulse {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
-  50% { box-shadow: 0 0 0 7px transparent; }
-}
 
 /* ---------- Settings ---------- */
 .settings {
@@ -246,6 +237,6 @@ kbd {
   .insight { min-height: 190px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pulse, .prompt-card { animation: none; }
+  .prompt-card { animation: none; }
   .meter-fill, .segment-fill, .meter-chip { transition: none; }
 }

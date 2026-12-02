@@ -18,7 +18,6 @@ export interface MainViewModel {
   longBreakEvery: number;
   today: number;
   actions: ActionType[];
-  showPauseHint: boolean;
   insight: Insight;
 }
 
@@ -58,7 +57,6 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
           <div class="controls">
             ${CONTROLS.map(a => `<button type="button" class="btn${PRIMARY.includes(a) ? ' primary' : ''}" data-action="${a}"${a === 'pause' || a === 'resume' ? ' aria-keyshortcuts="Space"' : ''} hidden>${t.action[a]}</button>`).join('')}
           </div>
-          <div class="shortcut-hint" data-ref="pauseHint" aria-hidden="true" hidden><kbd>${t.pauseHintKey}</kbd> ${t.pauseHint}</div>
         </section>
 
         <section class="card insight" aria-live="off">
@@ -83,7 +81,7 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
   const ref = <T extends Element = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
   const els = {
     date: ref('date'), phase: ref('phase'), sub: ref('sub'), time: ref('time'), meter: ref('meter'), fill: ref('fill'), pct: ref('pct'),
-    pauseHint: ref('pauseHint'), insightLabel: ref('insightLabel'), insightValue: ref('insightValue'), insightNote: ref('insightNote'),
+    insightLabel: ref('insightLabel'), insightValue: ref('insightValue'), insightNote: ref('insightNote'),
     seriesText: ref('seriesText'), segments: ref('segments'), today: ref('today'), todayUnit: ref('todayUnit'), dots: ref('dots'),
   };
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-action]')];
@@ -119,7 +117,6 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
       els.pct.style.left = `clamp(1.6rem, ${pct}%, calc(100% - 1.6rem))`;
       setText(els.pct, `${pct}%`);
 
-      els.pauseHint.hidden = !vm.showPauseHint;
       for (const b of buttons) b.hidden = !vm.actions.includes(b.dataset.action as ActionType);
 
       setText(els.insightLabel, vm.insight.label);

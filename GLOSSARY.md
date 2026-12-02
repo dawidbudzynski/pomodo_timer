@@ -35,7 +35,7 @@ The sound (optionally with a system notification) that announces a Break Prompt 
 _Avoid_: alarm, ring, beep
 
 **Return Prompt**:
-The request to start the next Pomodoro, shown once when a Break ends; it does not escalate.
+The request to start the next Pomodoro, shown when a Break ends; its sound repeats at the Signal interval until the next Pomodoro starts, without Escalation.
 _Avoid_: work notification
 
 **Snooze**:
