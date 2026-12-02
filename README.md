@@ -10,6 +10,10 @@ Open it in Firefox and pin the tab (right-click the tab → *Pin Tab*). Firefox 
 
 CI publishes the built app to the `dist` branch on every push to `main`, and GitHub Pages serves that branch.
 
+### Offline and installing
+
+After the first visit a service worker keeps a copy of the app, so it also opens without a network connection (hosted or on `localhost`, not on `file://`). A new version is picked up on the next reload; the app never reloads itself, because a reload starts the cycle over. Chrome, Edge and Firefox for Android can also install it as a standalone app from the address bar or menu; desktop Firefox has no install option and keeps using a pinned tab.
+
 ## Running locally on Ubuntu (offline, no installation)
 
 Only needed if you prefer not to use the hosted page. Needs `git` (or a browser to download a zip), `python3` and Firefox, all of which ship with Ubuntu.
