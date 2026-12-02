@@ -213,13 +213,6 @@ kbd {
 .hint { margin: 0; font-size: 0.85rem; color: var(--danger); }
 .hint:empty { display: none; }
 
-/* ---------- Audio unlock ---------- */
-.unlock-bar {
-  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 8; max-width: calc(100% - 32px);
-  padding: 0.7rem 1.2rem; border: none; border-radius: 999px; background: #18181b; color: #fff; font-weight: 500;
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
-}
-
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
   .board { grid-template-columns: 1fr 1fr; grid-template-areas: 'timer timer' 'insight stats'; }

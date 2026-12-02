@@ -1,7 +1,7 @@
 /**
  * Sounds synthesised with Web Audio (no audio files). Ported from the prototype
  * (branch prototype/pomodoro-v1). Firefox keeps the AudioContext suspended until
- * the user interacts with the page; `locked` reports that so the UI can ask for a click.
+ * the user interacts with the page, so `unlock` must be called from a user gesture.
  */
 import type { SoundId } from '../domain/settings';
 
@@ -48,20 +48,15 @@ export interface SoundPlayer {
   play(id: SoundId, volume: number): void;
   /** Call from a user gesture to let the browser start audio. */
   unlock(): void;
-  readonly locked: boolean;
-  onLockChange(listener: () => void): void;
 }
 
 export function createSoundPlayer(): SoundPlayer {
   let ctx: AudioContext | null = null;
-  const listeners: Array<() => void> = [];
-  const notify = () => listeners.forEach(l => l());
 
   const context = (): AudioContext | null => {
     if (ctx) return ctx;
     try {
       ctx = new AudioContext();
-      ctx.addEventListener('statechange', notify);
     } catch {
       ctx = null;
     }
@@ -81,12 +76,6 @@ export function createSoundPlayer(): SoundPlayer {
     unlock() {
       const c = context();
       if (c && c.state === 'suspended') void c.resume();
-    },
-    get locked() {
-      return !ctx || ctx.state !== 'running';
-    },
-    onLockChange(listener) {
-      listeners.push(listener);
     },
   };
 }

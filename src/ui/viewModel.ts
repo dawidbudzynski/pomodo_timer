@@ -46,7 +46,7 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
   switch (s.phase) {
     case 'idle':
       time = formatCountdown(st.pomodoroMin * MIN);
-      sub = t.sub.idle;
+      sub = '';
       break;
     case 'returnPrompt':
       time = formatCountdown(st.pomodoroMin * MIN);
@@ -66,7 +66,7 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
       break;
     default:
       time = formatCountdown(left);
-      sub = isWaitingToStart(s) ? t.sub.idle : s.paused ? t.sub.paused : t.sub.rest;
+      sub = isWaitingToStart(s) ? '' : s.paused ? t.sub.paused : t.sub.rest;
   }
 
   const prompt: PromptModel =

@@ -6,7 +6,7 @@ A Pomodoro timer whose Break can be Snoozed and keeps reminding you, louder each
 
 **https://dawidbudzynski.github.io/pomodo_timer/**
 
-Open it in Firefox and pin the tab (right-click the tab → *Pin Tab*). Firefox blocks audio until you interact with the page: while a yellow bar says "Kliknij gdziekolwiek, aby włączyć dźwięk", click anywhere once. Settings and timer state are stored in your browser only.
+Open it in Firefox and pin the tab (right-click the tab → *Pin Tab*). Firefox blocks audio until you interact with the page, so after opening or reloading the tab click anywhere in it once; nothing on screen reminds you. Settings and timer state are stored in your browser only.
 
 CI publishes the built app to the `dist` branch on every push to `main`, and GitHub Pages serves that branch.
 
@@ -59,7 +59,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory /home/<you>/pomodoro
 
 The open question for v1 is whether Firefox delivers Signals on time from a **background** tab (issue `.scratch/pomodoro-v1/issues/05-sound-adapter.md`).
 
-1. Open the app (hosted or local), click anywhere so the yellow bar disappears, and check that the system volume is up.
+1. Open the app (hosted or local), click anywhere once to enable sound, and check that the system volume is up.
 2. Open settings (⚙) and set **Pomodoro = 2** and **Powtarzaj Sygnał co = 1**. Click *Odsłuchaj* next to *Sygnał przerwy* to check that you hear it.
 3. Click **Start**, then switch to another application (or another Firefox tab) and leave it for about 10 minutes.
 4. Expected result:

@@ -7,7 +7,7 @@ const vm = (over: Partial<MainViewModel> = {}): MainViewModel => ({
   phase: 'idle',
   date: 'Środa, 2 grudnia',
   time: '25:00',
-  sub: 'Kliknij Start, aby zacząć',
+  sub: '',
   progress: 0,
   seriesCount: 0,
   longBreakEvery: 4,

@@ -34,12 +34,6 @@ export function startApp(root: HTMLElement) {
   const sound = createSoundPlayer();
   const tab = createTabIndicator(document.querySelector<HTMLLinkElement>('#favicon'));
 
-  const unlockBar = document.createElement('button');
-  unlockBar.type = 'button';
-  unlockBar.className = 'unlock-bar';
-  unlockBar.textContent = t.unlock;
-  document.body.append(unlockBar);
-
   const main = mountMainView(root, {
     onAction: type => act({ type } as Action),
     onOpenSettings: () => settingsPanel.open(),
@@ -93,7 +87,6 @@ export function startApp(root: HTMLElement) {
       document.body.dataset.phase = timer.phase;
       accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || accent;
     }
-    unlockBar.hidden = !sound.locked;
     tab.update(screen.title, accent, screen.main.progress);
     // Always update the DOM, even in a hidden tab: a pinned tab restored in the
     // background must be ready when shown, and text updates without paint are cheap.
@@ -101,7 +94,7 @@ export function startApp(root: HTMLElement) {
     prompt.update(screen.prompt);
   }
 
-  // Any interaction unlocks audio (Firefox autoplay policy).
+  // Any interaction unlocks audio (Firefox autoplay policy); there is no on-screen reminder.
   document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
   document.addEventListener('keydown', () => sound.unlock(), { capture: true });
   // Space toggles pause. Modified presses belong to the system (layout switch, window menu),
@@ -117,7 +110,6 @@ export function startApp(root: HTMLElement) {
     event.preventDefault();
     act({ type: action });
   });
-  sound.onLockChange(render);
   document.addEventListener('visibilitychange', () => apply(tick(timer, Date.now(), settings)));
 
   // Deadlines are wall-clock based, so a throttled interval only delays when we notice them.

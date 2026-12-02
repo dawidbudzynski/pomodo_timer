@@ -25,7 +25,6 @@ export const t = {
     resetSeries: 'Wyzeruj Serię',
   } satisfies Record<ActionType, string>,
   sub: {
-    idle: 'Kliknij Start, aby zacząć',
     paused: 'Wstrzymano',
     rest: 'Odpocznij',
     next: (b: BreakKind) => `Następnie: ${b === 'longBreak' ? 'długa przerwa' : 'krótka przerwa'}`,
@@ -77,7 +76,6 @@ export const t = {
     returnTitle: 'Czas wrócić do pracy',
     body: 'Kliknij, aby wrócić do timera.',
   },
-  unlock: '🔇 Kliknij gdziekolwiek, aby włączyć dźwięk',
   settings: {
     title: 'Ustawienia',
     close: 'Zamknij',

@@ -13,6 +13,7 @@ describe('buildScreen', () => {
     const m = buildScreen(initialState(), st, 0);
     expect(m.main.time).toBe('25:00');
     expect(m.main.actions).toEqual(['start']);
+    expect(m.main.sub).toBe('');
     expect(m.prompt.kind).toBe('none');
     expect(m.title).toBe('Pomodoro');
   });
@@ -44,7 +45,7 @@ describe('buildScreen', () => {
     const reset = dispatch(brk, { type: 'reset' }, 27 * MIN, st).state;
     const m = buildScreen(reset, st, 40 * MIN);
     expect(m.main.time).toBe('05:00');
-    expect(m.main.sub).toBe('Kliknij Start, aby zacząć');
+    expect(m.main.sub).toBe('');
     expect(m.main.actions).toEqual(['start', 'endNow']);
   });
 
