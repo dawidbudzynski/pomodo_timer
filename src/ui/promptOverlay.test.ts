@@ -87,4 +87,14 @@ describe('mountPromptOverlay', () => {
     m.prompt.update({ kind: 'none' });
     expect(m.overlay.hidden).toBe(true);
   });
+
+  it('makes the page behind it inert while a Prompt is shown', () => {
+    const background = document.createElement('div');
+    document.body.append(background);
+    const prompt = mountPromptOverlay(document.body, { onAction: vi.fn() }, background);
+    prompt.update(breakModel());
+    expect(background.inert).toBe(true);
+    prompt.update({ kind: 'none' });
+    expect(background.inert).toBe(false);
+  });
 });

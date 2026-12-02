@@ -26,7 +26,7 @@ describe('buildScreen', () => {
   });
 
   it('the side card tells when the running phase ends on the wall clock', () => {
-    expect(buildScreen(initialState(), st, 0).main.insight).toMatchObject({ label: 'Gotowy', value: '25 min' });
+    expect(buildScreen(initialState(), st, 3 * MIN).main.insight).toMatchObject({ label: 'Start teraz → koniec o', value: formatClock(28 * MIN) });
     expect(buildScreen(started, st, MIN).main.insight).toMatchObject({ label: 'Przerwa o', value: formatClock(25 * MIN) });
     const paused = dispatch(started, { type: 'pause' }, MIN, st).state;
     expect(buildScreen(paused, st, 2 * MIN).main.insight.label).toBe('Wstrzymano');

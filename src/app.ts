@@ -1,5 +1,5 @@
 /** Wires the pure timer to the browser: clock loop, storage, sound, notifications and the UI. */
-import { type Action, type Effect, type Result, type TimerState, dispatch, newSession, pauseToggle, tick } from './domain/timer';
+import { type Action, type Effect, type Result, type TimerState, dispatch, newSession, spaceAction, tick } from './domain/timer';
 import type { Settings } from './domain/settings';
 import { type KeyValueStore, load, save } from './adapters/storage';
 import { createSoundPlayer } from './adapters/sound';
@@ -38,7 +38,7 @@ export function startApp(root: HTMLElement) {
     onAction: type => act({ type } as Action),
     onOpenSettings: () => settingsPanel.open(),
   });
-  const prompt = mountPromptOverlay(document.body, { onAction: act });
+  const prompt = mountPromptOverlay(document.body, { onAction: act }, root);
   const settingsPanel = mountSettingsPanel(document.body, {
     getSettings: () => settings,
     onChange: next => {
@@ -97,7 +97,7 @@ export function startApp(root: HTMLElement) {
   // Any interaction unlocks audio (Firefox autoplay policy); there is no on-screen reminder.
   document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
   document.addEventListener('keydown', () => sound.unlock(), { capture: true });
-  // Space toggles pause. Modified presses belong to the system (layout switch, window menu),
+  // Space starts, pauses and resumes. Modified presses belong to the system (layout switch, window menu),
   // and a focused control keeps its native Space behaviour for keyboard users.
   document.addEventListener('keydown', event => {
     if (event.code !== 'Space' || event.repeat || event.isComposing) return;
@@ -105,7 +105,7 @@ export function startApp(root: HTMLElement) {
     if (document.querySelector('dialog[open]')) return;
     const target = event.target;
     if (target instanceof HTMLElement && (target.isContentEditable || target.closest(INTERACTIVE))) return;
-    const action = pauseToggle(timer);
+    const action = spaceAction(timer);
     if (!action) return;
     event.preventDefault();
     act({ type: action });

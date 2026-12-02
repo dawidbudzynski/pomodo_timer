@@ -7,7 +7,8 @@ export type PromptModel =
   | { kind: 'break'; pendingBreak: BreakKind; breakMin: number; snoozeOptionsMin: number[] }
   | { kind: 'return'; pomodoroMin: number };
 
-export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(a: Action): void }) {
+/** `background` is made inert while a Prompt is shown, so Tab and clicks cannot reach the timer behind it. */
+export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(a: Action): void }, background?: HTMLElement) {
   const overlay = document.createElement('div');
   overlay.className = 'overlay';
   overlay.hidden = true;
@@ -26,6 +27,7 @@ export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(
   return {
     update(m: PromptModel) {
       overlay.hidden = m.kind === 'none';
+      if (background) background.inert = m.kind !== 'none';
       if (m.kind === 'none') {
         lastKey = '';
         return;

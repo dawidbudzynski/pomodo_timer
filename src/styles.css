@@ -37,7 +37,8 @@ body[data-phase='snoozed']      { --accent: #7b6fc4; --g-a: #241f4a; --g-b: #7b6
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
-body { background: var(--canvas); overflow-x: hidden; }
+/* The shell sits in the middle of tall windows instead of hugging the top. */
+body { background: var(--canvas); overflow-x: hidden; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
 button { font: inherit; color: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
@@ -45,7 +46,7 @@ h1, h2 { margin: 0; }
 
 /* ---------- Shell and top bar ---------- */
 .shell {
-  max-width: 1180px; margin: 24px auto; padding: 22px 30px 30px;
+  width: calc(100% - 48px); max-width: 1180px; margin: 24px auto; padding: 22px 30px 30px;
   background: var(--shell); border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 36px;
   box-shadow: 0 30px 80px -40px rgba(16, 24, 40, 0.3);
 }
@@ -132,7 +133,9 @@ kbd {
 .meter-fill { height: 100%; border-radius: 18px; min-width: 0; }
 .meter-chip { position: absolute; top: 0; transform: translateX(-50%); transition: left 0.3s linear; }
 .meter.idle .meter-chip { visibility: hidden; }
-.controls { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.4rem; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.4rem; }
+/* Reset throws the running phase away: set apart from the main action. */
+.controls [data-action='reset'] { margin-left: auto; }
 
 /* Insight card: grainy phase gradient */
 .insight {
@@ -219,7 +222,7 @@ kbd {
 }
 @media (max-width: 640px) {
   body { background: var(--shell); }
-  .shell { margin: 0; padding: 14px 16px 24px; border: none; border-radius: 0; box-shadow: none; min-height: 100vh; }
+  .shell { width: 100%; margin: 0; padding: 14px 16px 24px; border: none; border-radius: 0; box-shadow: none; min-height: 100vh; }
   .board { grid-template-columns: 1fr; grid-template-areas: 'timer' 'insight' 'stats'; gap: 14px; }
   .card { padding: 20px; border-radius: 24px; }
   .date { display: none; }

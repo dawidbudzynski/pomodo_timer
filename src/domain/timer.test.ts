@@ -11,6 +11,7 @@ import {
   newSession,
   progress,
   remaining,
+  spaceAction,
   tick,
   todayCount,
 } from './timer';
@@ -211,6 +212,17 @@ describe('Series', () => {
 });
 
 describe('Pause, Reset and allowed actions', () => {
+  it('Space starts a waiting phase and pauses / resumes a running one, but never answers a Break Prompt', () => {
+    const t = timer();
+    expect(spaceAction(t.state)).toBe('start');
+    t.do({ type: 'start' });
+    expect(spaceAction(t.state)).toBe('pause');
+    t.wait(MIN).do({ type: 'pause' });
+    expect(spaceAction(t.state)).toBe('resume');
+    t.do({ type: 'endNow' });
+    expect(spaceAction(t.state)).toBeNull();
+  });
+
   it('freezes a Pomodoro while paused and resumes from where it stopped', () => {
     const t = timer().do({ type: 'start' }).wait(5 * MIN).do({ type: 'pause' }).wait(60 * MIN);
     expect(t.state.phase).toBe('pomodoro');

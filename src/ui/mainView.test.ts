@@ -99,6 +99,13 @@ describe('mountMainView', () => {
     expect(m.$('[data-ref="insightNote"]').textContent).toBe('Skup się.');
   });
 
+  it('makes the likely next action prominent and keeps Reset quiet', () => {
+    m.view.update(vm({ phase: 'pomodoro', actions: ['pause', 'endNow', 'reset'] }));
+    expect(m.$('[data-action="pause"]').classList).toContain('primary');
+    expect(m.$('[data-action="endNow"]').classList).not.toContain('primary');
+    expect(m.$('[data-action="reset"]').classList).toContain('ghost');
+  });
+
   it('has no keyboard shortcut hint on screen', () => {
     m.view.update(vm({ phase: 'pomodoro', actions: ['pause', 'endNow', 'reset'] }));
     expect(m.root.textContent).not.toMatch(/Spacja/);

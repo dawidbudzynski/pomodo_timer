@@ -1,6 +1,6 @@
 /** Pure mapping from timer state to what the screen and the tab show. */
 import type { Settings } from '../domain/settings';
-import { type BreakKind, type TimerState, allowedActions, breakDebt, isWaitingToStart, progress, remaining, todayCount } from '../domain/timer';
+import { type TimerState, allowedActions, breakDebt, isWaitingToStart, progress, remaining, todayCount } from '../domain/timer';
 import { t } from '../i18n/pl';
 import { formatClock, formatCountdown, formatElapsed } from './format';
 import type { Insight, MainViewModel } from './mainView';
@@ -16,22 +16,26 @@ const MIN = 60_000;
 const DATE_FORMAT = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The side card: when the current phase ends on the wall clock, or what to do next. */
-function buildInsight(s: TimerState, st: Settings, now: number, debt: string, nextBreak: BreakKind): Insight {
+/**
+ * The side card: when the current phase ends on the wall clock. Before a phase starts it
+ * tells when it would end if started now, instead of repeating the length the timer already shows.
+ */
+function buildInsight(s: TimerState, st: Settings, now: number, debt: string): Insight {
   const i = t.insight;
+  const endIfStartedNow = formatClock(now + st.pomodoroMin * MIN);
   switch (s.phase) {
     case 'idle':
-      return { label: i.idleLabel, value: i.minutes(st.pomodoroMin), note: '' };
+      return { label: i.startNowLabel, value: endIfStartedNow, note: '' };
     case 'returnPrompt':
-      return { label: i.returnLabel, value: i.minutes(st.pomodoroMin), note: i.returnNote };
+      return { label: i.startNowLabel, value: endIfStartedNow, note: i.returnNote };
     case 'breakPrompt':
       return { label: i.promptLabel, value: debt, note: '' };
     case 'snoozed':
       return { label: i.snoozedLabel, value: formatClock(s.snoozeEndsAt ?? now), note: '' };
     default:
-      if (isWaitingToStart(s)) return { label: i.waitingLabel, value: i.minutes(Math.round((s.durationMs ?? 0) / MIN)), note: '' };
+      if (isWaitingToStart(s)) return { label: i.breakNowLabel, value: formatClock(now + (s.durationMs ?? 0)), note: '' };
       if (s.paused) return { label: i.pausedLabel, value: i.pausedValue, note: i.pausedNote };
-      if (s.phase === 'pomodoro') return { label: i.pomodoroLabel, value: formatClock(s.endsAt ?? now), note: i.pomodoroNote(nextBreak) };
+      if (s.phase === 'pomodoro') return { label: i.pomodoroLabel, value: formatClock(s.endsAt ?? now), note: i.pomodoroNote };
       return { label: i.breakLabel, value: formatClock(s.endsAt ?? now), note: i.breakNote };
   }
 }
@@ -97,7 +101,7 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
     main: {
       phase: s.phase,
       date: capitalize(DATE_FORMAT.format(now)),
-      insight: buildInsight(s, st, now, debt, nextBreak),
+      insight: buildInsight(s, st, now, debt),
       time,
       sub,
       progress: progress(s, now),

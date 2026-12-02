@@ -290,8 +290,9 @@ export function newSession(prev: TimerState): TimerState {
 }
 
 /** The pause/resume action available now, or null when the current phase cannot be paused. */
-export function pauseToggle(s: TimerState): 'pause' | 'resume' | null {
-  return allowedActions(s).find((a): a is 'pause' | 'resume' => a === 'pause' || a === 'resume') ?? null;
+/** What the Space shortcut does: start a waiting phase, or pause / resume a running one. */
+export function spaceAction(s: TimerState): 'start' | 'pause' | 'resume' | null {
+  return allowedActions(s).find((a): a is 'start' | 'pause' | 'resume' => a === 'start' || a === 'pause' || a === 'resume') ?? null;
 }
 
 // ---------- selectors ----------

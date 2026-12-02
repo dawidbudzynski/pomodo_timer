@@ -22,7 +22,12 @@ export interface MainViewModel {
 }
 
 const CONTROLS: ActionType[] = ['start', 'resume', 'pause', 'startBreak', 'endNow', 'reset', 'skip'];
-const PRIMARY: ActionType[] = ['start', 'resume', 'startBreak'];
+/** The one action the user most likely wants next: dark and large. */
+const PRIMARY: ActionType[] = ['start', 'resume', 'pause', 'startBreak'];
+/** Actions that throw away progress: kept visually quiet so they are not hit by accident. */
+const QUIET: ActionType[] = ['reset'];
+const SPACE: ActionType[] = ['start', 'pause', 'resume'];
+const buttonClass = (a: ActionType) => `btn${PRIMARY.includes(a) ? ' primary big' : QUIET.includes(a) ? ' ghost' : ''}`;
 /** Phases where the progress bar means something (a countdown is running or paused). */
 const COUNTING: Phase[] = ['pomodoro', 'shortBreak', 'longBreak', 'snoozed'];
 const TODAY_ROW = 8;
@@ -55,7 +60,7 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
             <span class="chip meter-chip" data-ref="pct"></span>
           </div>
           <div class="controls">
-            ${CONTROLS.map(a => `<button type="button" class="btn${PRIMARY.includes(a) ? ' primary' : ''}" data-action="${a}"${a === 'pause' || a === 'resume' ? ' aria-keyshortcuts="Space"' : ''} hidden>${t.action[a]}</button>`).join('')}
+            ${CONTROLS.map(a => `<button type="button" class="${buttonClass(a)}" data-action="${a}"${SPACE.includes(a) ? ' aria-keyshortcuts="Space"' : ''} hidden>${t.action[a]}</button>`).join('')}
           </div>
         </section>
 
@@ -89,7 +94,7 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
   root.addEventListener('click', e => {
     const target = (e.target as Element).closest<HTMLElement>('[data-action], [data-settings]');
     if (!target) return;
-    // After a mouse click, drop focus so Space reaches the pause shortcut instead of
+    // After a mouse click, drop focus so Space reaches the shortcut instead of
     // re-activating this button. Keyboard activation (detail 0) keeps focus where it is.
     // Blurring before opening Settings also stops the dialog from restoring focus here.
     if (e.detail > 0) target.blur();
