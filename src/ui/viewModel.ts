@@ -21,7 +21,7 @@ function buildInsight(s: TimerState, st: Settings, now: number, debt: string, ne
   const i = t.insight;
   switch (s.phase) {
     case 'idle':
-      return { label: i.idleLabel, value: i.minutes(st.pomodoroMin), note: i.idleNote };
+      return { label: i.idleLabel, value: i.minutes(st.pomodoroMin), note: '' };
     case 'returnPrompt':
       return { label: i.returnLabel, value: i.minutes(st.pomodoroMin), note: i.returnNote };
     case 'breakPrompt':
@@ -29,7 +29,7 @@ function buildInsight(s: TimerState, st: Settings, now: number, debt: string, ne
     case 'snoozed':
       return { label: i.snoozedLabel, value: formatClock(s.snoozeEndsAt ?? now), note: '' };
     default:
-      if (isWaitingToStart(s)) return { label: i.waitingLabel, value: i.minutes(Math.round((s.durationMs ?? 0) / MIN)), note: i.waitingNote };
+      if (isWaitingToStart(s)) return { label: i.waitingLabel, value: i.minutes(Math.round((s.durationMs ?? 0) / MIN)), note: '' };
       if (s.paused) return { label: i.pausedLabel, value: i.pausedValue, note: i.pausedNote };
       if (s.phase === 'pomodoro') return { label: i.pomodoroLabel, value: formatClock(s.endsAt ?? now), note: i.pomodoroNote(nextBreak) };
       return { label: i.breakLabel, value: formatClock(s.endsAt ?? now), note: i.breakNote };

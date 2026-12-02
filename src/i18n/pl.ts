@@ -39,7 +39,6 @@ export const t = {
   timerHeading: 'Timer',
   insight: {
     idleLabel: 'Gotowy',
-    idleNote: 'Jedno Pomodoro skupienia. Kliknij Start, gdy zaczynasz.',
     pomodoroLabel: 'Przerwa o',
     pomodoroNote: (b: BreakKind) => `Potem ${b === 'longBreak' ? 'długa' : 'krótka'} przerwa. Skup się na jednej rzeczy.`,
     breakLabel: 'Powrót o',
@@ -48,7 +47,6 @@ export const t = {
     pausedValue: 'Pauza',
     pausedNote: 'Godzina końca przesunie się o czas pauzy.',
     waitingLabel: 'Przerwa gotowa',
-    waitingNote: 'Kliknij Start, gdy odchodzisz od biurka.',
     snoozedLabel: 'Przypomnienie o',
     promptLabel: 'Przerwa',
     returnLabel: 'Przerwa skończona',
