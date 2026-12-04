@@ -44,35 +44,18 @@ function buildInsight(s: TimerState, st: Settings, now: number, debt: string): I
 export function buildScreen(s: TimerState, st: Settings, now: number): ScreenModel {
   const debt = formatElapsed(breakDebt(s, now));
   const left = remaining(s, now);
-  const nextBreak = s.seriesCount + 1 >= st.longBreakEvery ? 'longBreak' : 'shortBreak';
 
   let time: string;
-  let sub: string;
   switch (s.phase) {
     case 'idle':
-      time = formatCountdown(st.pomodoroMin * MIN);
-      sub = '';
-      break;
     case 'returnPrompt':
       time = formatCountdown(st.pomodoroMin * MIN);
-      sub = t.sub.ready;
       break;
     case 'breakPrompt':
       time = debt;
-      sub = '';
-      break;
-    case 'snoozed':
-    case 'returnSnoozed':
-      time = formatCountdown(left);
-      sub = '';
-      break;
-    case 'pomodoro':
-      time = formatCountdown(left);
-      sub = s.paused ? t.sub.paused : t.sub.next(nextBreak);
       break;
     default:
       time = formatCountdown(left);
-      sub = isWaitingToStart(s) ? '' : s.paused ? t.sub.paused : t.sub.rest;
   }
 
   const prompt: PromptModel =
@@ -105,7 +88,6 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
       date: capitalize(DATE_FORMAT.format(now)),
       insight: buildInsight(s, st, now, debt),
       time,
-      sub,
       progress: progress(s, now),
       seriesCount: s.seriesCount,
       longBreakEvery: st.longBreakEvery,

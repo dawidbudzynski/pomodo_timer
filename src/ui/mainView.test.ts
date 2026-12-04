@@ -7,7 +7,6 @@ const vm = (over: Partial<MainViewModel> = {}): MainViewModel => ({
   phase: 'idle',
   date: 'Środa, 2 grudnia',
   time: '25:00',
-  sub: '',
   progress: 0,
   seriesCount: 0,
   longBreakEvery: 4,
@@ -37,7 +36,7 @@ describe('mountMainView', () => {
   });
 
   it('shows the phase, time and date from the model', () => {
-    m.view.update(vm({ phase: 'pomodoro', time: '12:34', sub: 'Następnie: krótka przerwa' }));
+    m.view.update(vm({ phase: 'pomodoro', time: '12:34' }));
     expect(m.$('[data-ref="phase"]').textContent).toBe('Pomodoro');
     expect(m.$('[data-ref="time"]').textContent).toBe('12:34');
     expect(m.$('[data-ref="date"]').textContent).toBe('Środa, 2 grudnia');
@@ -68,12 +67,9 @@ describe('mountMainView', () => {
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('hides the status chip when there is nothing to say', () => {
-    m.view.update(vm({ sub: 'Wstrzymano' }));
-    expect(m.$('[data-ref="sub"]').hidden).toBe(false);
-    expect(m.$('[data-ref="sub"]').textContent).toBe('Wstrzymano');
-    m.view.update(vm({ phase: 'breakPrompt', sub: '' }));
-    expect(m.$('[data-ref="sub"]').hidden).toBe(true);
+  it('shows no status text next to the phase heading', () => {
+    m.view.update(vm({ phase: 'pomodoro' }));
+    expect(m.$('.heading').textContent!.trim()).toBe('Pomodoro');
   });
 
   it('fills the progress meter only while a countdown runs', () => {

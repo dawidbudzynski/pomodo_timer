@@ -13,7 +13,6 @@ export interface MainViewModel {
   phase: Phase;
   date: string;
   time: string;
-  sub: string;
   progress: number;
   seriesCount: number;
   longBreakEvery: number;
@@ -52,7 +51,6 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
 
       <div class="heading">
         <h1 data-ref="phase" aria-live="polite"></h1>
-        <span class="chip" data-ref="sub"></span>
       </div>
 
       <main class="board">
@@ -89,7 +87,7 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
 
   const ref = <T extends Element = HTMLElement>(name: string) => root.querySelector<T>(`[data-ref="${name}"]`)!;
   const els = {
-    date: ref('date'), phase: ref('phase'), sub: ref('sub'), time: ref('time'), meter: ref('meter'), fill: ref('fill'), pct: ref('pct'),
+    date: ref('date'), phase: ref('phase'), time: ref('time'), meter: ref('meter'), fill: ref('fill'), pct: ref('pct'),
     insightLabel: ref('insightLabel'), insightValue: ref('insightValue'), insightNote: ref('insightNote'),
     seriesText: ref('seriesText'), segments: ref('segments'), today: ref('today'), todayUnit: ref('todayUnit'), dots: ref('dots'),
   };
@@ -122,8 +120,6 @@ export function mountMainView(root: HTMLElement, handlers: { onAction(a: ActionT
     update(vm: MainViewModel) {
       setText(els.date, vm.date);
       setText(els.phase, t.phase[vm.phase]);
-      setText(els.sub, vm.sub);
-      els.sub.hidden = !vm.sub;
       setText(els.time, vm.time);
 
       const counting = COUNTING.includes(vm.phase);

@@ -13,15 +13,13 @@ describe('buildScreen', () => {
     const m = buildScreen(initialState(), st, 0);
     expect(m.main.time).toBe('25:00');
     expect(m.main.actions).toEqual(['start']);
-    expect(m.main.sub).toBe('');
     expect(m.prompt.kind).toBe('none');
     expect(m.title).toBe('Pomodoro');
   });
 
-  it('a running Pomodoro shows the countdown in the tab title and the next Break', () => {
+  it('a running Pomodoro shows the countdown in the tab title ', () => {
     const m = buildScreen(started, st, 10 * MIN);
     expect(m.main.time).toBe('15:00');
-    expect(m.main.sub).toBe('Następnie: krótka przerwa');
     expect(m.title).toBe('15:00 • Pomodoro');
   });
 
@@ -35,7 +33,6 @@ describe('buildScreen', () => {
   it('a paused Pomodoro marks the tab title', () => {
     const paused = dispatch(started, { type: 'pause' }, 10 * MIN, st).state;
     const m = buildScreen(paused, st, 12 * MIN);
-    expect(m.main.sub).toBe('Wstrzymano');
     expect(m.title).toBe('⏸ 15:00 • Pomodoro');
   });
 
@@ -45,7 +42,6 @@ describe('buildScreen', () => {
     const reset = dispatch(brk, { type: 'reset' }, 27 * MIN, st).state;
     const m = buildScreen(reset, st, 40 * MIN);
     expect(m.main.time).toBe('05:00');
-    expect(m.main.sub).toBe('');
     expect(m.main.actions).toEqual(['start', 'endNow']);
   });
 
@@ -57,13 +53,12 @@ describe('buildScreen', () => {
     expect([a.title, b.title]).toEqual(['01:12 • Przerwa', '⏰ Przerwa!']);
   });
 
-  it('a Snooze counts down the Snooze without the overlay or a status line', () => {
+  it('a Snooze counts down the Snooze without the overlay', () => {
     const prompt = tick(started, 25 * MIN, st).state;
     const snoozed = dispatch(prompt, { type: 'snooze', minutes: 5 }, 26 * MIN, st).state;
     const m = buildScreen(snoozed, st, 27 * MIN);
     expect(m.prompt.kind).toBe('none');
     expect(m.main.time).toBe('04:00');
-    expect(m.main.sub).toBe('');
     expect(m.main.actions).toEqual(['startBreak', 'skip']);
   });
 

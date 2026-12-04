@@ -25,12 +25,6 @@ export const t = {
     skip: 'Pomiń przerwę',
     resetSeries: 'Wyzeruj Serię',
   } satisfies Record<ActionType, string>,
-  sub: {
-    paused: 'Wstrzymano',
-    rest: 'Odpocznij',
-    next: (b: BreakKind) => `Następnie: ${b === 'longBreak' ? 'długa przerwa' : 'krótka przerwa'}`,
-    ready: 'Gotowy na kolejne Pomodoro?',
-  },
   today: 'Dziś',
   todayUnit: (n: number) => (n === 1 ? 'Pomodoro ukończone' : 'Pomodoro ukończonych'),
   series: 'Seria',
