@@ -25,9 +25,8 @@ function buildInsight(s: TimerState, st: Settings, now: number, debt: string): I
   const endIfStartedNow = formatClock(now + st.pomodoroMin * MIN);
   switch (s.phase) {
     case 'idle':
-      return { label: i.startNowLabel, value: endIfStartedNow, note: '' };
     case 'returnPrompt':
-      return { label: i.startNowLabel, value: endIfStartedNow, note: i.returnNote };
+      return { label: i.startNowLabel, value: endIfStartedNow, note: '' };
     case 'breakPrompt':
       return { label: i.promptLabel, value: debt, note: '' };
     case 'snoozed':

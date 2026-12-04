@@ -45,7 +45,6 @@ export const t = {
     breakNowLabel: 'Przerwa teraz → powrót o',
     snoozedLabel: 'Przypomnienie o',
     promptLabel: 'Przerwa',
-    returnNote: 'Gotowy na kolejne Pomodoro?',
   },
   prompt: {
     breakTitle: (b: BreakKind) => (b === 'longBreak' ? 'Czas na długą przerwę' : 'Czas na krótką przerwę'),
