@@ -12,6 +12,7 @@ export const t = {
     breakPrompt: 'Czas na przerwę',
     snoozed: 'Przerwa odłożona',
     returnPrompt: 'Koniec przerwy',
+    returnSnoozed: 'Powrót odłożony',
   } satisfies Record<Phase, string>,
   action: {
     start: 'Start',

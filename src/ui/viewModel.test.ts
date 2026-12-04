@@ -66,4 +66,15 @@ describe('buildScreen', () => {
     expect(m.main.sub).toBe('');
     expect(m.main.actions).toEqual(['startBreak', 'skip']);
   });
+
+  it('a Return Prompt offers the Snooze options; a Snoozed return counts down and offers Start', () => {
+    const prompt = tick(started, 25 * MIN, st).state;
+    const ret = dispatch(dispatch(prompt, { type: 'startBreak' }, 25 * MIN, st).state, { type: 'endNow' }, 26 * MIN, st).state;
+    expect(buildScreen(ret, st, 26 * MIN).prompt).toEqual({ kind: 'return', pomodoroMin: 25, snoozeOptionsMin: [1, 2, 5, 10] });
+    const snoozed = dispatch(ret, { type: 'snooze', minutes: 5 }, 26 * MIN, st).state;
+    const m = buildScreen(snoozed, st, 28 * MIN);
+    expect(m.prompt.kind).toBe('none');
+    expect(m.main.time).toBe('03:00');
+    expect(m.main.actions).toEqual(['start']);
+  });
 });

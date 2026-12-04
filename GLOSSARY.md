@@ -35,11 +35,11 @@ The sound (optionally with a system notification) that announces a Break Prompt 
 _Avoid_: alarm, ring, beep
 
 **Return Prompt**:
-The request to start the next Pomodoro, shown when a Break ends; its sound repeats at the Signal interval until the next Pomodoro starts, without Escalation.
+The request to start the next Pomodoro, shown when a Break ends; its sound repeats at the Signal interval until the next Pomodoro starts or the Prompt is Snoozed, without Escalation.
 _Avoid_: work notification
 
 **Snooze**:
-A deliberate postponement of a Break by a chosen duration, after which the Break Prompt returns.
+A deliberate postponement of a Break (or of the return to work) by a chosen duration, after which the Break Prompt (or the Return Prompt) returns.
 _Avoid_: delay, postpone, defer
 
 **Break Debt**:

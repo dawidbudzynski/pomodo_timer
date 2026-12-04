@@ -74,12 +74,15 @@ describe('mountPromptOverlay', () => {
     expect([...m.overlay.querySelectorAll<HTMLElement>('[data-snooze]')].map(b => b.dataset.snooze)).toEqual(['3']);
   });
 
-  it('a Return Prompt asks to get back to work and starts the next Pomodoro', () => {
-    m.prompt.update({ kind: 'return', pomodoroMin: 25 });
+  it('a Return Prompt asks to get back to work, starts the next Pomodoro or Snoozes it', () => {
+    m.prompt.update({ kind: 'return', pomodoroMin: 25, snoozeOptionsMin: [1, 2, 5, 10] });
     expect(m.overlay.querySelector('h2')!.textContent).toBe('Czas wrócić do pracy');
     expect(document.activeElement).toBe(m.button('[data-action="start"]'));
+    expect([...m.overlay.querySelectorAll<HTMLElement>('[data-snooze]')].map(b => b.textContent)).toEqual(['1 min', '2 min', '5 min', '10 min']);
     m.button('[data-action="start"]').click();
     expect(m.onAction).toHaveBeenCalledWith({ type: 'start' });
+    m.button('[data-snooze="2"]').click();
+    expect(m.onAction).toHaveBeenLastCalledWith({ type: 'snooze', minutes: 2 });
   });
 
   it('hides again once the Prompt is answered', () => {

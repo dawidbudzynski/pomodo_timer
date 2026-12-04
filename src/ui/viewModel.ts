@@ -31,6 +31,7 @@ function buildInsight(s: TimerState, st: Settings, now: number, debt: string): I
     case 'breakPrompt':
       return { label: i.promptLabel, value: debt, note: '' };
     case 'snoozed':
+    case 'returnSnoozed':
       return { label: i.snoozedLabel, value: formatClock(s.snoozeEndsAt ?? now), note: '' };
     default:
       if (isWaitingToStart(s)) return { label: i.breakNowLabel, value: formatClock(now + (s.durationMs ?? 0)), note: '' };
@@ -61,6 +62,7 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
       sub = '';
       break;
     case 'snoozed':
+    case 'returnSnoozed':
       time = formatCountdown(left);
       sub = '';
       break;
@@ -82,7 +84,7 @@ export function buildScreen(s: TimerState, st: Settings, now: number): ScreenMod
           snoozeOptionsMin: st.snoozeOptionsMin,
         }
       : s.phase === 'returnPrompt'
-        ? { kind: 'return', pomodoroMin: st.pomodoroMin }
+        ? { kind: 'return', pomodoroMin: st.pomodoroMin, snoozeOptionsMin: st.snoozeOptionsMin }
         : { kind: 'none' };
 
   // During a Break Prompt the title alternates every second so it catches the eye in the tab bar.

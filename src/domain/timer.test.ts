@@ -154,6 +154,31 @@ describe('Breaks', () => {
     expect(t.wait(2 * MIN).effects).toEqual([]);
   });
 
+  it('the Return Prompt can be Snoozed: it comes back with the Return sound when the Snooze ends', () => {
+    const t = finishPomodoro(timer().do({ type: 'start' })).do({ type: 'startBreak' }).wait(5 * MIN);
+    expect(allowedActions(t.state)).toEqual(['start', 'snooze']);
+    t.do({ type: 'snooze', minutes: 5 });
+    expect(t.state.phase).toBe('returnSnoozed');
+    expect(allowedActions(t.state)).toEqual(['start']);
+    expect(spaceAction(t.state)).toBe('start');
+    t.wait(2 * MIN);
+    expect(t.effects).toEqual([]);
+    expect(remaining(t.state, t.now)).toBe(3 * MIN);
+    expect(progress(t.state, t.now)).toBeCloseTo(0.4);
+    t.wait(3 * MIN);
+    expect(t.state.phase).toBe('returnPrompt');
+    expect(t.effects).toEqual([{ type: 'returnSound', scheduledAt: t.now }]);
+    expect(t.wait(2 * MIN).effects).toEqual([{ type: 'returnSound', scheduledAt: t.now }]);
+  });
+
+  it('starts the next Pomodoro during a Snoozed return', () => {
+    const t = finishPomodoro(timer().do({ type: 'start' })).do({ type: 'startBreak' }).do({ type: 'endNow' });
+    t.do({ type: 'snooze', minutes: 10 }).wait(MIN).do({ type: 'start' });
+    expect(t.state.phase).toBe('pomodoro');
+    expect(remaining(t.state, t.now)).toBe(25 * MIN);
+    expect(t.wait(10 * MIN).effects).toEqual([]);
+  });
+
   it('a Break ended early still reminds about the next Pomodoro', () => {
     const t = finishPomodoro(timer().do({ type: 'start' })).do({ type: 'startBreak' }).wait(MIN).do({ type: 'endNow' });
     expect(t.wait(2 * MIN).effects).toEqual([expect.objectContaining({ type: 'returnSound' })]);

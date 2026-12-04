@@ -12,7 +12,7 @@ const MIN = 60_000;
 export const SIGNAL_VOLUMES = [0.4, 0.55, 0.7, 0.85, 1] as const;
 
 export type BreakKind = 'shortBreak' | 'longBreak';
-export type Phase = 'idle' | 'pomodoro' | BreakKind | 'breakPrompt' | 'snoozed' | 'returnPrompt';
+export type Phase = 'idle' | 'pomodoro' | BreakKind | 'breakPrompt' | 'snoozed' | 'returnPrompt' | 'returnSnoozed';
 
 export interface TimerState {
   phase: Phase;
@@ -85,6 +85,7 @@ export const initialState = (): TimerState => ({
 
 const isBreak = (p: Phase): p is BreakKind => p === 'shortBreak' || p === 'longBreak';
 const isTimed = (p: Phase) => p === 'pomodoro' || isBreak(p);
+const isSnoozed = (p: Phase) => p === 'snoozed' || p === 'returnSnoozed';
 
 /** Local calendar day, used to restart the today count. */
 const dayKey = (at: number) => {
@@ -155,6 +156,8 @@ function completeBreak(s: TimerState, at: number, st: Settings): TimerState {
     remainingMs: null,
     durationMs: null,
     nextSignalAt: at + st.signalIntervalMin * MIN,
+    snoozeEndsAt: null,
+    snoozeMs: null,
   };
 }
 
@@ -171,6 +174,10 @@ function step(s: TimerState, now: number, st: Settings, fx: Effect[]): TimerStat
   }
   if (s.phase === 'snoozed' && s.snoozeEndsAt !== null && now >= s.snoozeEndsAt) {
     return enterBreakPrompt(s, s.snoozeEndsAt, st, fx);
+  }
+  if (s.phase === 'returnSnoozed' && s.snoozeEndsAt !== null && now >= s.snoozeEndsAt) {
+    fx.push({ type: 'returnSound', scheduledAt: s.snoozeEndsAt });
+    return completeBreak(s, s.snoozeEndsAt, st);
   }
   if (s.phase === 'returnPrompt' && s.nextSignalAt !== null && now >= s.nextSignalAt) {
     const interval = st.signalIntervalMin * MIN;
@@ -235,6 +242,9 @@ export function dispatch(s: TimerState, action: Action, now: number, st: Setting
       return { state: startPhase(closeSeriesIfLong(s), s.pendingBreak ?? 'shortBreak', now, st), effects: fx };
     case 'snooze': {
       const snoozeMs = action.minutes * MIN;
+      // Snoozing the Return Prompt postpones the next Pomodoro; it has no Escalation or Break Debt to touch.
+      if (s.phase === 'returnPrompt')
+        return { state: { ...s, phase: 'returnSnoozed', snoozeEndsAt: now + snoozeMs, snoozeMs, nextSignalAt: null }, effects: fx };
       return {
         state: {
           ...s,
@@ -265,8 +275,10 @@ export function allowedActions(s: TimerState): ActionType[] {
   if (isTimed(s.phase)) return [s.paused ? 'resume' : 'pause', 'endNow', 'reset'];
   switch (s.phase) {
     case 'idle':
-    case 'returnPrompt':
+    case 'returnSnoozed':
       return ['start'];
+    case 'returnPrompt':
+      return ['start', 'snooze'];
     case 'breakPrompt':
       return ['startBreak', 'snooze', 'skip'];
     case 'snoozed':
@@ -299,7 +311,7 @@ export function spaceAction(s: TimerState): 'start' | 'pause' | 'resume' | null 
 
 /** Time left in the running Pomodoro, Break or Snooze. */
 export function remaining(s: TimerState, now: number): number | null {
-  if (s.phase === 'snoozed') return s.snoozeEndsAt === null ? null : Math.max(0, s.snoozeEndsAt - now);
+  if (isSnoozed(s.phase)) return s.snoozeEndsAt === null ? null : Math.max(0, s.snoozeEndsAt - now);
   if (!isTimed(s.phase)) return null;
   if (s.paused) return s.remainingMs;
   return s.endsAt === null ? null : Math.max(0, s.endsAt - now);
@@ -308,7 +320,7 @@ export function remaining(s: TimerState, now: number): number | null {
 /** 0..1 of the running Pomodoro, Break or Snooze. */
 export function progress(s: TimerState, now: number): number {
   const left = remaining(s, now);
-  const total = s.phase === 'snoozed' ? s.snoozeMs : s.durationMs;
+  const total = isSnoozed(s.phase) ? s.snoozeMs : s.durationMs;
   if (left === null || !total) return 0;
   return Math.min(1, Math.max(0, 1 - left / total));
 }

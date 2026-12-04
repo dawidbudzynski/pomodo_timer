@@ -20,7 +20,7 @@ interface Persisted {
 }
 
 const SOUNDS: SoundId[] = ['bell', 'bowl', 'marimba', 'crystal', 'kalimba', 'gong'];
-const PHASES: Phase[] = ['idle', 'pomodoro', 'shortBreak', 'longBreak', 'breakPrompt', 'snoozed', 'returnPrompt'];
+const PHASES: Phase[] = ['idle', 'pomodoro', 'shortBreak', 'longBreak', 'breakPrompt', 'snoozed', 'returnPrompt', 'returnSnoozed'];
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;

@@ -30,7 +30,7 @@ const QUIET: ActionType[] = ['reset'];
 const SPACE: ActionType[] = ['start', 'pause', 'resume'];
 const buttonClass = (a: ActionType) => `btn${PRIMARY.includes(a) ? ' primary big' : QUIET.includes(a) ? ' ghost' : ''}`;
 /** Phases where the progress bar means something (a countdown is running or paused). */
-const COUNTING: Phase[] = ['pomodoro', 'shortBreak', 'longBreak', 'snoozed'];
+const COUNTING: Phase[] = ['pomodoro', 'shortBreak', 'longBreak', 'snoozed', 'returnSnoozed'];
 const TODAY_ROW = 8;
 
 const GEAR = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.4 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;

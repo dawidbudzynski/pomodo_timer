@@ -1,11 +1,11 @@
-/** Break Prompt and Return Prompt: an overlay that stays until the user responds (Esc does not dismiss it). */
+/** Break Prompt and Return Prompt (both can be Snoozed): an overlay that stays until the user responds (Esc does not dismiss it). */
 import type { Action, BreakKind } from '../domain/timer';
 import { t } from '../i18n/pl';
 
 export type PromptModel =
   | { kind: 'none' }
   | { kind: 'break'; pendingBreak: BreakKind; breakMin: number; snoozeOptionsMin: number[] }
-  | { kind: 'return'; pomodoroMin: number };
+  | { kind: 'return'; pomodoroMin: number; snoozeOptionsMin: number[] };
 
 /** `background` is made inert while a Prompt is shown, so Tab and clicks cannot reach the timer behind it. */
 export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(a: Action): void }, background?: HTMLElement) {
@@ -34,7 +34,7 @@ export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(
       }
       const key = m.kind === 'break'
         ? `break|${m.pendingBreak}|${m.breakMin}|${m.snoozeOptionsMin.join()}`
-        : `return|${m.pomodoroMin}`;
+        : `return|${m.pomodoroMin}|${m.snoozeOptionsMin.join()}`;
       if (key !== lastKey) {
         const firstShow = lastKey.split('|')[0] !== m.kind;
         lastKey = key;
@@ -46,15 +46,21 @@ export function mountPromptOverlay(container: HTMLElement, handlers: { onAction(
   };
 }
 
+/** The same Snooze buttons on both Prompts; the timer knows which one is being Snoozed. */
+function snoozeHtml(options: number[]): string {
+  return `
+      <div class="prompt-snooze">
+        <span class="prompt-label">${t.prompt.snoozeLabel}</span>
+        ${options.map(min => `<button type="button" class="btn" data-snooze="${min}">${t.prompt.snoozeOption(min)}</button>`).join('')}
+      </div>`;
+}
+
 function breakHtml(m: Extract<PromptModel, { kind: 'break' }>): string {
   return `
     <div class="prompt-card">
       <h2 id="prompt-title">${t.prompt.breakTitle(m.pendingBreak)}</h2>
       <button type="button" class="btn primary big" data-action="startBreak">${t.prompt.startBreak(m.breakMin)}</button>
-      <div class="prompt-snooze">
-        <span class="prompt-label">${t.prompt.snoozeLabel}</span>
-        ${m.snoozeOptionsMin.map(min => `<button type="button" class="btn" data-snooze="${min}">${t.prompt.snoozeOption(min)}</button>`).join('')}
-      </div>
+      ${snoozeHtml(m.snoozeOptionsMin)}
       <button type="button" class="btn ghost" data-action="skip">${t.prompt.skip}</button>
     </div>`;
 }
@@ -64,5 +70,6 @@ function returnHtml(m: Extract<PromptModel, { kind: 'return' }>): string {
     <div class="prompt-card">
       <h2 id="prompt-title">${t.prompt.returnTitle}</h2>
       <button type="button" class="btn primary big" data-action="start">${t.prompt.startPomodoro(m.pomodoroMin)}</button>
+      ${snoozeHtml(m.snoozeOptionsMin)}
     </div>`;
 }
