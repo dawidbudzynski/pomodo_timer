@@ -6,8 +6,8 @@
  * - Pages are network-first: a deploy shows up on the next reload, the cache is the offline fallback.
  * - Everything else is cache-first: built assets have content hashes, so a cached copy is never stale.
  */
-const CACHE = 'pomodoro-' + "1db81fecc806";
-const PRECACHE = ["./","assets/index-BRqtZcD4.js","assets/index-BaAz8EJi.css","assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2","assets/inter-latin-wght-normal-Dx4kXJAl.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","manifest.webmanifest"];
+const CACHE = 'pomodoro-' + "4dda89ca7261";
+const PRECACHE = ["./","assets/index-DlDmyx7o.js","assets/index-DqE90uxL.css","assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2","assets/inter-latin-wght-normal-Dx4kXJAl.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","manifest.webmanifest"];
 
 self.addEventListener('install', event => {
   event.waitUntil(
